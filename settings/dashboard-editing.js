@@ -257,15 +257,12 @@
           if (!wd.current || !wd.current.editing || wd.current.dashboard.id !== id) return;
           const dash = wd.current.dashboard;
           const [columns, pages] = JSON.parse(before);
-          const idsOf = list => (list || []).map(p => p.id).join();
-          const pagesBack = idsOf(dash.pages) !== idsOf(pages);
           dash.columns = columns;
           if (pages) dash.pages = pages; else delete dash.pages;
           if (pages) wd.current.page = page; // the page it was done on
           persist({ undo: true });
           wd.syncGrid();
-          if (pagesBack) wd.drawEditBar();
-          else if (pages) wd.drawPages();
+          wd.drawPages();
         },
       });
     }
@@ -607,7 +604,7 @@
         if (there.length < 2) return;
         const pick = el('select', 'wd-input');
         pick.setAttribute('aria-label', t('page'));
-        there.forEach((p, i) => { const o = el('option', null, wd.pageName(p, i)); o.value = String(i); pick.append(o); });
+        there.forEach((_p, i) => { const o = el('option', null, wd.pageName(i)); o.value = String(i); pick.append(o); });
         pick.addEventListener('change', () => { page = Number(pick.value); drawColumn(); });
         pageRow.append(el('span', 'wd-copy-column-name', t('page')), pick);
       }

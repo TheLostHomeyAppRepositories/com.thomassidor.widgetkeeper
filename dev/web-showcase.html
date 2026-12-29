@@ -348,7 +348,8 @@
     /* The page: 1440 × 860, anything taller cut off, like a page you'd scroll. */
     .viewport { position: relative; height: 860px; overflow: hidden; background: var(--wd-bg); }
     .viewport > .wd { min-height: 860px; }
-    .viewport > .wd-nav, .viewport > .wd-nav-scrim { position: absolute; }
+    .viewport > .wd-nav, .viewport > .wd-nav-scrim, .viewport .wd-dock { position: absolute; }
+    .viewport > .wd:has(> .wd-dock) { position: static; } /* the dock at the window's bottom, not a long page's */
     /* No socket in the render: no "No live updates". */
     .wd-live { display: none !important; }
     /* A non-transparent widget's frame: Homey's widget padding, as the widget's own body has in an iframe. */

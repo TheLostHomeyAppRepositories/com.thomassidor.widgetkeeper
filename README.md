@@ -289,7 +289,7 @@ Your Widgetkeeper widgets in any browser: a wall tablet, an old iPad, a computer
 <img src="docs/web/editor.webp" alt="A web dashboard being edited in a browser window" width="100%">
 
 - One to six columns, Normal, Narrow, Wide or Fit to window. Drag widgets to move them, copy one to this or another dashboard, or drag its right edge to span several columns.
-- **Pages:** **Add page**, under the bar, gives a dashboard several [pages](#pages).
+- **Pages:** **Add page**, at the bottom, gives a dashboard several [pages](#pages).
 - **Add widget** has a search and groups (Lights and control, Charts, Energy …).
 - The settings are the same as on a Homey dashboard, in cards, with devices picked by room.
 - Changes save as you make them. When two browsers edit the same dashboard, both sides' changes are kept, and if both changed the same thing the page asks which to save.
@@ -301,12 +301,12 @@ Your Widgetkeeper widgets in any browser: a wall tablet, an old iPad, a computer
 - Add `?scale=0.8` to the address to draw a dashboard's widgets smaller, so more fits on the screen, or `?scale=1.25` to draw them larger (0.25 to 4; `80%` works too). With kiosk mode: `?kiosk=1&scale=0.8`. The editor stays at its usual size.
 
 ### Pages
-A dashboard can hold up to ten pages, such as *Home*, *Energy* and *Cameras* on a wall tablet. Switch with the tabs at the top or by swiping sideways. The widgets on the other pages keep running, so a page you come back to is there at once, with its values up to date.
+A dashboard can hold up to ten pages, for example one for the home, one for energy and one for cameras on a wall tablet. Swipe sideways to switch, as on Homey's own dashboards, or tap the dots at the bottom; on a computer the arrow keys work too. The widgets on the other pages keep running, so a page you come back to is there at once, with its values up to date.
 
-- In the editor, **Add page** makes an empty page or one with a copy of another dashboard's widgets; that dashboard stays as it is. Type the page's name beside the tabs, move it with ‹ › or remove it.
+- In the editor, **Add page** (the + after the dots) makes an empty page or one with a copy of another dashboard's widgets; that dashboard stays as it is. Drag a dot to change the order; the bin removes the page you're on.
 - **Move to page** on a widget's bar takes it to another page.
 - Each page has its own number of columns. The background, theme, icon and code are the whole dashboard's, and so is the limit of 120 widgets.
-- Each page has its own address, to open a tablet on it. In kiosk mode the tabs stay.
+- Each page has its own address, to open a tablet on it. In kiosk mode the dots stay.
 - [Synced](#sync-with-a-homey-dashboard) with a Homey dashboard, the pages' columns come one after another there.
 
 ### Moving between dashboards

@@ -47,9 +47,8 @@ ways, on demand or every night at a time set in the web dashboards' Settings; a 
 - **Pages** (1.7.0, wk-158; web only): on Homey a web dashboard's pages are one run of columns, page after page.
   Columns that come back go to their pages (`regroup()`): as many as before, each to the page it had; else each to the
   page most of its widgets were on, a new one to the page beside it, in order; a page left without columns goes, and with
-  one left the dashboard has none. The six columns are per page. Names and order of the pages stay the web's. In
-  `mergeEdits()` (two browsers' edits) the pages are part of the layout (`SyncView.pageOf`) and their names merge one by
-  one (conflict `pages`).
+  one left the dashboard has none. The six columns are per page. The pages' order stays the web's. In
+  `mergeEdits()` (two browsers' edits) the pages are part of the layout (`SyncView.pageOf`).
 
 ## The service (`lib/WebSyncService.ts`, done; `test/web-sync.test.ts`)
 - `app.webSync`, started after the web dashboards; stopped with the services that have a pending write. Links in

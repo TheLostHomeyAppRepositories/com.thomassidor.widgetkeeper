@@ -648,8 +648,8 @@ export default class WebDashboardService {
 
   /**
    * Adds dashboard `fromId`'s pages after `id`'s (Add page in the editor): a copy of its widgets with their tile names, the
-   * other dashboard left as it is. A widget id already here gets a new one. A dashboard of one page gives a page of its
-   * name. `page`: the first page added. Running timers stay with the original.
+   * other dashboard left as it is. A widget id already here gets a new one. `page`: the first page added.
+   * Running timers stay with the original.
    */
   addPages(id: string, fromId: string): { dashboard: WebDashboard, page: string, dashboards: WebDashboard[] } {
     const all = this.list();
@@ -659,8 +659,8 @@ export default class WebDashboardService {
     const to = structuredClone(all[t]);
     const count = (d: WebDashboard) => d.columns.reduce((n, col) => n + col.length, 0);
     if (count(to) + count(from) > MAX_WIDGETS) throw new Error(`At most ${MAX_WIDGETS} widgets`);
-    const pages = to.pages ?? [{ id: newId(), name: '', columns: to.columns.length }];
-    const added = from.pages ?? [{ id: '', name: from.name.slice(0, MAX_PAGE_NAME), columns: from.columns.length }];
+    const pages = to.pages ?? [{ id: newId(), columns: to.columns.length }];
+    const added = from.pages ?? [{ id: '', columns: from.columns.length }];
     if (pages.length + added.length > MAX_PAGES) throw new Error(`At most ${MAX_PAGES} pages`);
     const used = new Set(to.columns.flat().map(w => w.id));
     const renamed = new Map<string, string>(); // the widget's id there → here
@@ -1070,7 +1070,6 @@ function settingValue(def: any, value: unknown): unknown {
   }
 }
 
-const MAX_PAGE_NAME = 40;
 
 /** Where column `c`'s page ends (the index after its last column); without pages, the dashboard. */
 function pageEnd(d: { columns: unknown[], pages?: WebPage[] | null }, c: number): number {
@@ -1101,7 +1100,7 @@ function pagesIn(d: Record<string, any>): { columns: unknown[], pages: WebPage[]
     // An id that can't be kept is made from the page's place: every read of the same data gives the same one.
     let id = typeof p.id === 'string' && ID.test(p.id) ? p.id : `page${i + 1}`;
     while (pages.some(x => x.id === id)) id = `${id.slice(0, 36)}-${i + 1}`;
-    pages.push({ id, name: typeof p.name === 'string' ? p.name.trim().slice(0, MAX_PAGE_NAME) : '', columns: kept.length });
+    pages.push({ id, columns: kept.length });
   });
   return { columns, pages };
 }
