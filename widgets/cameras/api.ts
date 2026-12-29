@@ -27,6 +27,7 @@ export default {
     // The long refresh: `saved` a video-only camera's kept frame, `maxAge` (seconds; Infinity for Only by Flow) a kept
     // snapshot, `have` the time of the picture the widget shows, which isn't sent again.
     const have = query.have ? Number(query.have) : undefined;
+    if (query.live) return app.cameras.getLiveFrame(query.deviceId); // the last live view's frame
     if (query.saved) return app.cameras.getKeptFrame(query.deviceId, have);
     const maxAge = Number(query.maxAge) * 1000;
     return logged<Snapshot | KeptSnapshot | SamePicture | LimitedSnapshot>(app, `Camera snapshot for ${query.deviceId} failed:`, () => (maxAge > 0
@@ -34,14 +35,19 @@ export default {
       : app.cameras.getWidgetSnapshot(query.deviceId)));
   },
 
-  /** Keeps a frame the widget grabbed from a video-only camera, on the long refresh. */
+  /**
+   * Keeps a frame the widget grabbed from a video-only camera, on the long refresh. With `live` a live view's last frame,
+   * answered with when it was kept (`at`); and with that `at` instead of a picture, what became of it (`settleLiveFrame()`).
+   */
   async postSnapshot({ homey, body }: {
     homey: Homey,
-    body: { deviceId?: string, type?: string, data?: string },
+    body: { deviceId?: string, type?: string, data?: string, live?: boolean, print?: string | null, at?: number },
   }) {
     const app = homey.app as WidgetkeeperApp;
     if (!body?.deviceId) throw new Error('deviceId required');
-    app.cameras.keepFrame(body.deviceId, body.type, body.data);
+    if (body.live && body.at != null) app.cameras.settleLiveFrame(body.deviceId, body.at, body.print);
+    else if (body.live) return { ok: true, ...app.cameras.keepLiveFrame(body.deviceId, body.type, body.data, body.print) };
+    else app.cameras.keepFrame(body.deviceId, body.type, body.data);
     return { ok: true };
   },
 

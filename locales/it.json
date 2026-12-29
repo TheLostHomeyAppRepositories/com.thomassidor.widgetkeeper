@@ -1278,6 +1278,8 @@
     "keepAwake": "Schermo sempre acceso",
     "keepAwakeLock": "Lo schermo resta acceso finché questa pagina è aperta.",
     "keepAwakeVideo": "Usa un video muto per tenere acceso lo schermo. Se si spegne comunque, disattiva lo standby nelle impostazioni del dispositivo.",
+    "together": "Mostra tutto insieme",
+    "togetherText": "Una dashboard appare quando i suoi widget sono pronti, non uno alla volta. Può volerci un po' di più. Un widget lento non viene atteso a lungo.",
     "dim": "Attenua",
     "dimOff": "No",
     "dimText": "Scurisce tutta la pagina, come se lo schermo fosse abbassato.",

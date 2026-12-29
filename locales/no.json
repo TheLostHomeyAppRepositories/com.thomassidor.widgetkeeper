@@ -1278,6 +1278,8 @@
     "keepAwake": "Hold skjermen på",
     "keepAwakeLock": "Skjermen er på så lenge denne siden er åpen.",
     "keepAwakeVideo": "Bruker en lydløs video for å holde skjermen på. Hvis den likevel slukker, slå av dvale i enhetens innstillinger.",
+    "together": "Vis alt på én gang",
+    "togetherText": "Et dashbord vises når widgetene er klare, ikke én etter én. Det kan ta litt lengre tid. Det venter ikke lenge på en treg widget.",
     "dim": "Demp",
     "dimOff": "Av",
     "dimText": "Gjør hele siden mørkere, som om skjermen var skrudd ned.",

@@ -13,7 +13,7 @@
   window.WidgetkeeperWeb.part('front', (wd) => {
     const { applyDim, AWAKE_STORAGE, button, confirmButton, deleted, DIM_CHANGED_STORAGE, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, DRAG_SLOP, EDGE_PX, el,
       failed, icon, keepAwake, LAYOUT, loadSetup, MAX_DIM, newId, request, root, route,
-      storageGet, storageSet, t, THEME_STORAGE, toast } = wd;
+      storageGet, storageSet, t, THEME_STORAGE, toast, TOGETHER_STORAGE } = wd;
 
     /**
      * The front page: the dashboards as cards with a miniature of their columns, then a carousel of the widgets.
@@ -281,6 +281,15 @@
         // In the tap, so a video may start; a refused lock turns to the video, and the hint says so.
         keepAwake.set(box.checked).then(() => { awake.querySelector('.wd-hint').textContent = howText(); });
       });
+      // Show everything at once: from the next dashboard opened (`holdGrid()`, dashboard-frames.js).
+      const atOnce = el('input', 'wd-switch');
+      atOnce.type = 'checkbox';
+      atOnce.id = 'wd-together';
+      atOnce.setAttribute('role', 'switch');
+      atOnce.checked = storageGet(TOGETHER_STORAGE) === '1';
+      atOnce.addEventListener('change', () => storageSet(TOGETHER_STORAGE, atOnce.checked ? '1' : null));
+      const together = setRow(t('together'), t('togetherText'), atOnce, atOnce.id);
+      together.classList.add('switch');
       // Dim: the page behind the dialog darkens while the slider moves; stored when it's let go. The slider spans the row.
       const slider = el('input', 'wd-dim-slider');
       slider.id = 'wd-dim-level';
@@ -347,7 +356,7 @@
         { id: 'sync', label: t('tabSync'), panel: wd.syncSettingsSection(() => hideTab('sync')) },
         { id: 'backup', label: t('backupTitle'), panel: backupSection() },
         { group: t('thisBrowser') },
-        { id: 'screen', label: t('tabScreen'), panel: browserSection(t('tabScreen'), setRow(t('darkLight'), t('darkLightText'), mode), awake, dim, scheduled) },
+        { id: 'screen', label: t('tabScreen'), panel: browserSection(t('tabScreen'), setRow(t('darkLight'), t('darkLightText'), mode), awake, together, dim, scheduled) },
         { id: 'kiosk', label: t('tabKiosk'), panel: browserSection(t('tabKiosk'), rotation, goBack, kiosk, kioskTaps) },
         { id: 'signin', label: t('tabSignIn'), panel: browserSection(t('tabSignIn'), setRow(t('signedIn'), t('forgetKeyText'), forget)) },
         // The app's own settings (`dashboard-app.js`), shown once the app says this browser's key may change them.

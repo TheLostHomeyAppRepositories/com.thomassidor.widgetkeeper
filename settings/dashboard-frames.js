@@ -9,8 +9,8 @@
   'use strict';
 
   window.WidgetkeeperWeb.part('frames', (wd) => {
-    const { APP_ID, BACKGROUNDS, clone, CUSTOM_BACKGROUND, darkQuery, failed, frames, HOMEY_WIDTH, homeyRequest, keepAwake, listeners,
-      request, SANDBOX, storageGet, stringsOf, THEME_STORAGE, typeOf } = wd;
+    const { APP_ID, BACKGROUNDS, clone, CUSTOM_BACKGROUND, darkQuery, failed, frames, HOMEY_WIDTH, homeyRequest, HEIGHTS_STORAGE, keepAwake, listeners,
+      request, root, SANDBOX, storageGet, storageSet, stringsOf, THEME_STORAGE, TOGETHER_STORAGE, typeOf } = wd;
 
     const PREFIX = 'CF2_MESSAGE';
 
@@ -107,6 +107,130 @@
       }
       if (frame.scaled) fitFrame(frame);
       if (frame.onHeight) frame.onHeight();
+      if (frame.instance) rememberHeight(frame);
+    }
+
+    // ---- Each widget's last height in this browser ------------------------------------------------------------
+
+    /** As many as are kept, the ones used longest ago dropped first: a full dashboard's 120 at several widths. */
+    const MAX_HEIGHTS = 600;
+    const HEIGHTS_SAVE_MS = 1000;
+    /** `<widget instance>@<its width>` → px: a widget is another height in another column width, or a turned tablet. */
+    let heights = new Map();
+    try { heights = new Map(Object.entries(JSON.parse(storageGet(HEIGHTS_STORAGE) || '{}')).filter(([, h]) => typeof h === 'number' && h >= 0)); } catch (e) { /* damaged: started over */ }
+    const resized = new Set();
+    let heightsTimer = null;
+
+    const heightKey = (frame) => {
+      const width = frame.iframe.parentElement ? frame.iframe.parentElement.clientWidth : 0;
+      return width ? `${frame.instance}@${width}` : null;
+    };
+
+    function rememberHeight(frame) {
+      resized.add(frame);
+      if (heightsTimer === null) heightsTimer = setTimeout(saveHeights, HEIGHTS_SAVE_MS);
+    }
+
+    function saveHeights() {
+      clearTimeout(heightsTimer);
+      heightsTimer = null;
+      let changed = false;
+      for (const frame of resized) {
+        const key = frame.iframe.isConnected ? heightKey(frame) : null;
+        const height = parseFloat(frame.iframe.style.height); // none: a share of its width, which needs no memory
+        if (!key || heights.get(key) === (Number.isFinite(height) ? height : undefined)) continue;
+        heights.delete(key);
+        if (Number.isFinite(height)) heights.set(key, height);
+        changed = true;
+      }
+      resized.clear();
+      if (!changed) return;
+      for (const key of heights.keys()) {
+        if (heights.size <= MAX_HEIGHTS) break;
+        heights.delete(key);
+      }
+      storageSet(HEIGHTS_STORAGE, JSON.stringify(Object.fromEntries(heights)));
+    }
+    window.addEventListener('pagehide', () => { if (resized.size) saveHeights(); });
+
+    /**
+     * The frames just put on the page at the height their widget had last time, where the manifest's is a guess: what's
+     * under them then stays put as the widgets come up one by one. Once per frame; its widget's own height follows.
+     */
+    function recallHeights() {
+      const known = [];
+      for (const frame of frames) { // every width first, then every height: one layout, not one per widget
+        if (!frame.instance || frame.recalled || !frame.iframe.isConnected) continue;
+        frame.recalled = true;
+        const key = heightKey(frame);
+        if (key && heights.has(key)) known.push([frame, key, heights.get(key)]);
+      }
+      for (const [frame, key, height] of known) {
+        frame.iframe.style.height = `${height}px`;
+        frame.iframe.style.aspectRatio = '';
+        if (frame.scaled) fitFrame(frame);
+        heights.delete(key); // to the end: used just now
+        heights.set(key, height);
+      }
+    }
+
+    // ---- Show everything at once (this browser's choice) --------------------------------------------------------
+
+    /**
+     * With half its widgets up, the dashboard shows once no further one has come for this long (on a slow tablet they
+     * came up to 0.85 s apart); after `HOLD_MAX_MS` whatever has. Half, as a Clock needs no answer from a busy Homey.
+     */
+    const HOLD_QUIET_MS = 1500;
+    const HOLD_MAX_MS = 8000;
+    let hold = null;
+
+    /**
+     * Keeps the page's grid out of sight until the widgets on screen have drawn (their `ready`), if this browser wants
+     * that. A widget that's slow, or never says so, isn't waited for long, nor again when its page comes back.
+     */
+    function holdGrid() {
+      endHold();
+      if (storageGet(TOGETHER_STORAGE) !== '1' || !wd.current || wd.current.editing) return;
+      const { grid } = wd.current;
+      const onScreen = () => [...frames].filter((frame) => {
+        if (!grid.contains(frame.iframe)) return false;
+        const at = frame.iframe.getBoundingClientRect();
+        return at.top < window.innerHeight && at.bottom >= 0;
+      });
+      if (!onScreen().some(waitedFor)) return;
+      hold = { onScreen, quiet: null, max: setTimeout(showGrid, HOLD_MAX_MS) };
+      root.classList.add('wd-hold');
+      checkHold(); // some may be up already: a page drawn ahead
+    }
+
+    const waitedFor = frame => !frame.ready && !frame.waited;
+
+    /** The grid shows if its last widget is up; else, with half of them, the others get a little longer. */
+    function checkHold() {
+      if (!hold) return;
+      const here = hold.onScreen();
+      const left = here.filter(waitedFor).length;
+      if (!left) { showGrid(); return; }
+      clearTimeout(hold.quiet);
+      if (left <= here.length / 2) hold.quiet = setTimeout(showGrid, HOLD_QUIET_MS);
+    }
+
+    function widgetReady(frame) {
+      frame.ready = true;
+      checkHold();
+    }
+
+    function showGrid() {
+      if (!hold) return;
+      for (const frame of hold.onScreen()) if (!frame.ready) frame.waited = true;
+      endHold();
+      root.classList.add('wd-together'); // it fades in
+    }
+
+    function endHold() {
+      if (hold) { clearTimeout(hold.quiet); clearTimeout(hold.max); }
+      hold = null;
+      root.classList.remove('wd-hold', 'wd-together');
     }
 
     /**
@@ -188,6 +312,7 @@
           // A new document in the frame (it reloads when it's moved): the old one's listeners and pending answers go.
           dropListeners(frame);
           const gen = ++frame.gen;
+          frame.ready = false;
           const strings = frame.app ? stringsOf(frame.app.appId) : Promise.resolve((wd.setup && wd.setup.strings) || {});
           strings.then((locales) => {
             if (frame.gen !== gen) return;
@@ -206,6 +331,7 @@
         }
         case 'ready':
           if (msg.data && msg.data.height != null) setFrameHeight(frame, msg.data.height);
+          widgetReady(frame);
           reply(frame, id, null, null);
           break;
         case 'setHeight':
@@ -353,6 +479,7 @@
       if (!wd.current) return;
       for (const view of wd.current.views.values()) view.widgets.clear();
       wd.syncGrid();
+      holdGrid();
     }
 
     /**
@@ -376,7 +503,7 @@
       }
     }
 
-    Object.assign(wd, { readFrames, backdrop, foreignEmbed, stampSurface, dropListeners, isDark, ownTheme, reloadFrames, scaler, showsDark, sweepFrames,
+    Object.assign(wd, { endHold, holdGrid, recallHeights, readFrames, backdrop, foreignEmbed, stampSurface, dropListeners, isDark, ownTheme, reloadFrames, scaler, showsDark, sweepFrames,
       themeIsDark });
   });
 })();

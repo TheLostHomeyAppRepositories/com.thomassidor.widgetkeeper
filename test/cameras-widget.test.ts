@@ -1436,3 +1436,177 @@ describe('full screen from live view, on a web dashboard (wk-149)', () => {
     expect(mount()).toBe(true);
   });
 });
+
+describe('a live view\'s last frame on a camera with its own picture (wk-160)', () => {
+  const FRAME = 'data:image/jpeg;base64,FRAME';
+  const HOUR = 3600e3;
+  beforeEach(() => { vi.useFakeTimers({ now: new Date(2026, 11, 29, 14, 0) }); stubPeerConnection(); stubCanvas(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** The camera's picture as its bytes; null: it fails. The app keeps a frame as the service does. */
+  function setup(picture: () => string | null, extra: object = {}, kept?: () => any) {
+    const app: { frame: any } = { frame: null };
+    const reads = vi.fn(async (_url: string) => {
+      const p = picture();
+      return p == null ? new Response('', { status: 500 }) : new Response(p, { headers: { 'content-type': 'image/jpeg' } });
+    });
+    vi.stubGlobal('fetch', reads);
+    const api = vi.fn(async (m: string, path: string, body?: any): Promise<any> => {
+      if (path === '/video/offer') return { answer: 'v=0 answer', streamId: 's' };
+      if (m === 'POST' && path === '/snapshot' && body.live) {
+        if (body.at == null) { app.frame = { type: body.type, data: body.data, print: body.print, at: Date.now() }; return { ok: true, at: app.frame.at }; }
+        if (app.frame?.at === body.at) app.frame = body.print ? { ...app.frame, print: body.print } : null;
+        return { ok: true };
+      }
+      if (path.includes('live=1')) return app.frame ?? { none: true };
+      if (path.includes('maxAge') && kept) return kept();
+      if (path.startsWith('/snapshot')) throw new Error('HTTP 500');
+      return {};
+    });
+    const state = () => [{ ...cam('a', { image: picture() == null ? '/broken' : undefined }), ...(app.frame ? { frame: { at: app.frame.at, print: app.frame.print } } : {}) }];
+    const open = () => {
+      const w = widget(state(), api, () => Date.now(), extra);
+      const img = () => w.tile('a').querySelector('img')!.getAttribute('src') ?? null;
+      const refresh = async () => { w.w.refresh(); await vi.advanceTimersByTimeAsync(100); };
+      const watch = async () => {
+        w.tile('a').click();
+        await vi.advanceTimersByTimeAsync(0);
+        playing(w.tile('a'));
+        await vi.advanceTimersByTimeAsync(1000);
+        w.tile('a').click();
+        await vi.advanceTimersByTimeAsync(100);
+      };
+      return { ...w, img, refresh, watch };
+    };
+    return { app, reads, api, open, state };
+  }
+
+  it('stays while the camera gives the same picture, on the next page too, and goes with a new one', async () => {
+    let picture = 'No image';
+    const { app, open } = setup(() => picture);
+    const one = open();
+    await one.refresh();
+    expect(one.img()).toContain('/api/image/img-a');
+    await one.watch();
+    expect(one.img()).toBe(FRAME);
+    await one.refresh();
+    expect(one.img()).toBe(FRAME);
+    expect(app.frame.print).toMatch(/^8:\d+$/);
+
+    const two = open();
+    await two.refresh();
+    expect(two.img()).toBe(FRAME);
+    picture = 'someone at the door';
+    await two.refresh();
+    expect(two.img()).toContain('/api/image/img-a');
+    expect(app.frame).toBeNull();
+    await one.refresh();
+    expect(one.img()).toContain('/api/image/img-a');
+  });
+
+  it('gives way at once to a camera that takes a picture on request, which costs the next page nothing', async () => {
+    let n = 0;
+    const { app, open, reads } = setup(() => `picture ${++n}`);
+    const one = open();
+    await one.refresh();
+    await one.watch();
+    expect(one.img()).toContain('/api/image/img-a');
+    expect(app.frame).toBeNull();
+    reads.mockClear();
+    await one.refresh();
+    const two = open();
+    await two.refresh();
+    expect(two.img()).toContain('/api/image/img-a');
+    expect(reads).not.toHaveBeenCalled();
+  });
+
+  it('shows on a camera whose picture fails, on the next page too', async () => {
+    const { open } = setup(() => null);
+    const one = open();
+    await one.refresh();
+    expect(one.img()).toBeNull();
+    await one.watch();
+    await one.refresh();
+    expect(one.img()).toBe(FRAME);
+    const two = open();
+    await two.refresh();
+    expect(two.img()).toBe(FRAME);
+  });
+
+  it('is kept a few seconds in, for a page that ends while live', async () => {
+    const { app, open } = setup(() => 'No image');
+    const one = open();
+    await one.refresh();
+    one.tile('a').click();
+    await vi.advanceTimersByTimeAsync(0);
+    playing(one.tile('a'));
+    expect(app.frame).toBeNull();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(app.frame.data).toBe('FRAME');
+  });
+
+  it('shows its time, with the day once that is over', async () => {
+    const { open } = setup(() => 'No image');
+    const one = open();
+    await one.refresh();
+    await one.watch();
+    const badge = one.tile('a').querySelector<HTMLElement>('.cw-badge')!;
+    await vi.advanceTimersByTimeAsync(HOUR);
+    await one.refresh();
+    expect(badge.textContent).toBe('14:00');
+    await vi.advanceTimersByTimeAsync(24 * HOUR);
+    await one.refresh();
+    expect(badge.textContent).toMatch(/^Tue .*14:00$/);
+  });
+
+  it('on a long refresh stays until the app has another picture, without asking for one sooner', async () => {
+    let kept = { type: 'image/jpeg', data: btoa('No image'), at: Date.now() };
+    const { api, open, reads } = setup(() => 'x', { refreshMs: HOUR }, () => kept);
+    const asked = () => api.mock.calls.filter(c => c[1].includes('maxAge')).length;
+    const one = open();
+    await one.refresh();
+    await vi.advanceTimersByTimeAsync(60e3);
+    await one.watch();
+    await one.refresh();
+    expect(one.img()).toBe(FRAME);
+    expect(asked()).toBe(1);
+    await vi.advanceTimersByTimeAsync(HOUR);
+    kept = { ...kept, at: Date.now() }; // asked again, but the camera still has the same one
+    await one.refresh();
+    expect(one.img()).toBe(FRAME);
+    expect(asked()).toBe(2);
+    const two = open();
+    await two.refresh();
+    expect(two.img()).toBe(FRAME);
+    await vi.advanceTimersByTimeAsync(HOUR);
+    kept = { ...kept, data: btoa('someone'), at: Date.now() };
+    await one.refresh();
+    expect(one.img()).toBe(`data:image/jpeg;base64,${btoa('someone')}`);
+    expect(reads).not.toHaveBeenCalled(); // never the camera's own address
+  });
+
+  it('reaches another open screen with the next state', async () => {
+    const kept = { type: 'image/jpeg', data: btoa('No image'), at: Date.now() };
+    for (const extra of [{}, { refreshMs: HOUR }]) {
+      const { open, state } = setup(() => 'No image', extra, () => kept);
+      const one = open();
+      const two = open();
+      await one.refresh();
+      await two.refresh();
+      await vi.advanceTimersByTimeAsync(1000);
+      await one.watch();
+      await one.refresh();
+      two.w.setState(state());
+      await two.refresh();
+      expect(two.img()).toBe(FRAME);
+    }
+  });
+
+  it('keeps a video-only camera\'s last live frame for the next page on a long refresh', async () => {
+    const { api, open } = setup(() => 'x', { refreshMs: HOUR });
+    const one = open();
+    one.w.setState([cam('a', { image: null })]);
+    await one.watch();
+    expect(api).toHaveBeenCalledWith('POST', '/snapshot', { deviceId: 'a', type: 'image/jpeg', data: 'FRAME' });
+  });
+});

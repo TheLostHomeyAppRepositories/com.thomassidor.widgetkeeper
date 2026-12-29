@@ -112,6 +112,7 @@
           wd.layoutWide();
         } else wd.syncGrid();
         window.scrollTo(0, cur.views.get(to.id).scroll);
+        wd.holdGrid();
         drawPages();
       }
       syncAddress();

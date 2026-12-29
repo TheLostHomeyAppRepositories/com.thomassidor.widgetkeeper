@@ -303,7 +303,7 @@ describe('kept snapshots (the long refresh)', () => {
   function keeping(devices?: any[]) {
     const stored = new Map<string, string>();
     const prune = vi.fn();
-    const files = { read: (id: string) => stored.get(id) ?? null, write: (id: string, t: string) => { stored.set(id, t); }, prune };
+    const files = { read: (id: string) => stored.get(id) ?? null, write: (id: string, t: string) => { stored.set(id, t); }, remove: (id: string) => { stored.delete(id); }, prune };
     const { homey } = setup(devices);
     return { stored, prune, homey, service: new CameraService(homey, () => {}, () => {}, files) };
   }
@@ -328,7 +328,7 @@ describe('kept snapshots (the long refresh)', () => {
     const { service, stored, prune } = keeping();
     await service.getState(['kitchen']);
     const first = await service.getKeptSnapshot('kitchen', HOUR);
-    const files = { read: (id: string) => stored.get(id) ?? null, write: () => {}, prune };
+    const files = { read: (id: string) => stored.get(id) ?? null, write: () => {}, remove: () => {}, prune };
     expect(await new CameraService(setup().homey, () => {}, () => {}, files).getKeptSnapshot('kitchen', HOUR)).toEqual(first);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -443,6 +443,59 @@ describe('kept snapshots (the long refresh)', () => {
   });
 });
 
+describe('a live view\'s last frame (wk-160)', () => {
+  function keeping() {
+    const stored = new Map<string, string>();
+    const files = {
+      read: vi.fn((id: string) => stored.get(id) ?? null), write: (id: string, t: string) => { stored.set(id, t); },
+      remove: (id: string) => { stored.delete(id); }, prune: vi.fn(),
+    };
+    const make = () => new CameraService(setup().homey, () => {}, () => {}, files);
+    return { stored, files, make, service: make() };
+  }
+  const frameOf = async (service: CameraService, id = 'kitchen') => ((await service.getState([id]))[0] as any).frame;
+
+  it('is named in the state with the picture it stands in for, also after a restart, and leaves the kept picture alone', async () => {
+    stubFetch();
+    const { service, make, files } = keeping();
+    expect(await frameOf(service)).toBeUndefined();
+    const kept = await service.getKeptSnapshot('kitchen', 3600e3);
+    const { at } = service.keepLiveFrame('kitchen', 'image/jpeg', 'LIVE', '12:345');
+    expect(await frameOf(service)).toEqual({ at, print: '12:345' });
+    expect(service.getLiveFrame('kitchen')).toEqual({ type: 'image/jpeg', data: 'LIVE', at, print: '12:345' });
+    expect(await service.getKeptSnapshot('kitchen', 3600e3)).toEqual(kept);
+    const again = make();
+    files.read.mockClear();
+    expect(await frameOf(again)).toEqual({ at, print: '12:345' });
+    await frameOf(again);
+    expect(files.read).toHaveBeenCalledTimes(1); // the file, up to 1 MB, isn't read for every state
+  });
+
+  it('learns its picture later, and goes when the camera gave another one; a newer frame is left alone', async () => {
+    const { service, stored } = keeping();
+    await service.getState(['kitchen']);
+    const { at } = service.keepLiveFrame('kitchen', 'image/jpeg', 'LIVE', null);
+    expect(await frameOf(service)).toEqual({ at, print: null });
+    service.settleLiveFrame('kitchen', at, '9:9');
+    expect(await frameOf(service)).toEqual({ at, print: '9:9' });
+    service.settleLiveFrame('kitchen', at - 1, null);
+    expect(await frameOf(service)).toEqual({ at, print: '9:9' });
+    service.settleLiveFrame('kitchen', at, null);
+    expect(await frameOf(service)).toBeUndefined();
+    expect(service.getLiveFrame('kitchen')).toEqual({ none: true });
+    expect(stored.size).toBe(0);
+  });
+
+  it('takes only a JPEG of a sensible size for a camera a state named, and no odd fingerprint', async () => {
+    const { service } = keeping();
+    expect(() => service.keepLiveFrame('kitchen', 'image/jpeg', 'LIVE', null)).toThrow('Invalid frame');
+    await service.getState(['kitchen']);
+    expect(() => service.keepLiveFrame('kitchen', 'text/html', 'LIVE', null)).toThrow('Invalid frame');
+    service.keepLiveFrame('kitchen', 'image/jpeg', 'LIVE', { evil: 1 });
+    expect((await frameOf(service)).print).toBeNull();
+  });
+});
+
 describe('snapshotFiles', () => {
   it('names files by a hash, and prunes only its own old ones', () => {
     vi.useRealTimers();
@@ -453,6 +506,10 @@ describe('snapshotFiles', () => {
       expect(files.read('../../evil')).toBe('x');
       const [name] = readdirSync(dir);
       expect(name).toMatch(/^camera-snapshot-[0-9a-f]{32}\.json$/);
+      files.write('gone', 'x');
+      files.remove('gone');
+      files.remove('gone'); // already
+      expect(files.read('gone')).toBeNull();
       writeFileSync(join(dir, 'secrets.json'), '{}');
       files.prune(60e3);
       expect(readdirSync(dir)).toHaveLength(2);

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, statSync, unlinkSync } from 'node:fs';
+import { readdirSync, rmSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type Homey from 'homey';
 import { getAppApi } from './appApi.js';
@@ -34,6 +34,10 @@ const KEEP_FOR = 30 * 24 * 3600e3;
 /** A frame the widget grabbed: at most 640 px wide, so far under this as base64. */
 const MAX_FRAME_LENGTH = 1024 * 1024;
 const FILE_PREFIX = 'camera-snapshot-';
+/** A live view's last frame, kept beside the camera's own picture under an id of its own. */
+const liveFile = (deviceId: string) => `live:${deviceId}`;
+/** The widget's fingerprint of a picture (`printOf()`): its length and a hash. */
+const PRINT = /^\d{1,9}:\d{1,10}$/;
 
 /** The Flow card that renews a camera's picture, and what tells the open widgets. */
 export const CAMERAS_REFRESH_CARD = 'cameras_refresh';
@@ -54,6 +58,8 @@ export type CameraDevice =
     webrtc?: Record<string, { dataChannel: boolean }>,
     /** The battery (`measure_battery`, `alarm_battery`) for the tile's badge; null without either. */
     battery: CameraBattery | null,
+    /** The last live view's frame, for a camera with a picture of its own; left out when there is none. */
+    frame?: LiveFrameMark,
   }
   | { id: string, missing: true };
 
@@ -69,13 +75,19 @@ function cameraBattery(device: any): CameraBattery | null {
 export type Snapshot = { type: string, data: string };
 /** A kept picture, with when it was taken; `wanted`: a video-only camera's frame a Flow asked to renew. */
 export type KeptSnapshot = Snapshot & { at: number, wanted?: boolean };
+/**
+ * A live view's last frame: when it was kept, and the fingerprint of the camera's own picture at that time (null until
+ * a widget has read it). It shows for as long as the camera still gives that picture.
+ */
+export type LiveFrameMark = { at: number, print: string | null };
+export type LiveFrame = Snapshot & LiveFrameMark;
 /** The answer when the widget already shows the kept picture (its `have`): a picture can be 2 MB. */
 export type SamePicture = { same: true };
 /** No picture now: the widgets' allowance through the app is used up (`getWidgetSnapshot()`). */
 export type LimitedSnapshot = { limited: true };
 
 /** Where the long refresh's pictures are kept, one per camera. */
-export type SnapshotFiles = { read(id: string): string | null, write(id: string, text: string): void, prune(olderThan: number): void };
+export type SnapshotFiles = { read(id: string): string | null, write(id: string, text: string): void, remove(id: string): void, prune(olderThan: number): void };
 
 /** In the app's own `/userdata`, as they can be 2 MB: never in memory or an app setting. Named by a hash, as an id comes from a request. */
 export function snapshotFiles(dir = '/userdata'): SnapshotFiles {
@@ -83,6 +95,7 @@ export function snapshotFiles(dir = '/userdata'): SnapshotFiles {
   return {
     read: id => fileStorage(file(id)).read(),
     write: (id, text) => fileStorage(file(id)).write(text),
+    remove: id => rmSync(file(id), { force: true }),
     prune(olderThan) {
       for (const name of readdirSync(dir)) {
         if (!name.startsWith(FILE_PREFIX)) continue;
@@ -177,6 +190,8 @@ export default class CameraService {
   /** The long refresh: pictures being fetched, so two screens wake a camera once, and when one last failed. */
   private keeping = new Map<string, Promise<KeptSnapshot>>();
   private keepFailed = new Map<string, number>();
+  /** Each camera's live frame without its picture, read from its file once: `/state` names it on every read. */
+  private frames = new Map<string, LiveFrameMark | null>();
   /** What's left of the widgets' allowance, as of `at`, and the refusals since the log last said so. */
   private allowance = { left: WIDGET_ALLOWANCE, at: 0, refused: 0, loggedAt: 0 };
 
@@ -193,6 +208,7 @@ export default class CameraService {
     this.imageUrls.clear();
     this.requested.clear();
     this.keepFailed.clear();
+    this.frames.clear();
   }
 
   /**
@@ -223,6 +239,7 @@ export default class CameraService {
         const image = cameraImage(device);
         const videos = cameraVideos(device);
         const webrtc = webrtcVideos(device);
+        const frame = image && videos.length ? this.liveFrameMark(id) : null;
         if (image) this.imageUrls.set(id, image.url);
         else this.imageUrls.delete(id);
         const entry: CameraDevice = {
@@ -235,6 +252,7 @@ export default class CameraService {
           h265: h265Videos(device),
           ...(Object.keys(webrtc).length ? { webrtc } : {}),
           battery: cameraBattery(device),
+          ...(frame ? { frame } : {}),
         };
         this.last.set(id, entry);
         return entry;
@@ -392,10 +410,67 @@ export default class CameraService {
 
   /** Keeps a frame the widget grabbed from a video-only camera, one a `/state` has just named. */
   keepFrame(deviceId: string, type: unknown, data: unknown) {
+    this.keep(deviceId, this.checkedFrame(deviceId, type, data));
+  }
+
+  private checkedFrame(deviceId: string, type: unknown, data: unknown): Snapshot {
     if (!this.last.has(deviceId) || type !== 'image/jpeg' || typeof data !== 'string' || !data || data.length > MAX_FRAME_LENGTH) {
       throw new Error('Invalid frame');
     }
-    this.keep(deviceId, { type, data });
+    return { type, data };
+  }
+
+  /**
+   * Keeps a live view's last frame for a camera with a picture of its own (wk-160): some camera apps only renew that on
+   * an event, or have none yet. Apart from the long refresh's picture, which stays the camera's.
+   */
+  keepLiveFrame(deviceId: string, type: unknown, data: unknown, print: unknown): { at: number } {
+    const frame = this.checkedFrame(deviceId, type, data);
+    const mark = { at: Date.now(), print: typeof print === 'string' && PRINT.test(print) ? print : null };
+    try {
+      this.files.write(liveFile(deviceId), JSON.stringify({ ...frame, ...mark }));
+      this.frames.set(deviceId, mark);
+      this.files.prune(KEEP_FOR);
+    } catch (err) {
+      this.log(`Camera ${deviceId}: could not keep its live frame:`, err);
+    }
+    return { at: mark.at };
+  }
+
+  /**
+   * What a widget found out about the frame kept at `at` (a newer one is left alone): the fingerprint of the picture it
+   * stands in for, or, with none, that the camera has given another picture since, so the frame goes.
+   */
+  settleLiveFrame(deviceId: string, at: unknown, print: unknown) {
+    const frame = this.readLive(deviceId);
+    if (!frame || frame.at !== at) return;
+    if (typeof print === 'string' && PRINT.test(print)) {
+      this.files.write(liveFile(deviceId), JSON.stringify({ ...frame, print }));
+      this.frames.set(deviceId, { at: frame.at, print });
+    } else {
+      this.files.remove(liveFile(deviceId));
+      this.frames.set(deviceId, null);
+    }
+  }
+
+  getLiveFrame(deviceId: string): LiveFrame | { none: true } {
+    this.requestedNow(deviceId);
+    return this.readLive(deviceId) ?? { none: true };
+  }
+
+  private readLive(deviceId: string): LiveFrame | null {
+    const kept = this.readKept(liveFile(deviceId));
+    return kept && { ...kept, print: (kept as Partial<LiveFrame>).print ?? null };
+  }
+
+  private liveFrameMark(deviceId: string): LiveFrameMark | null {
+    let mark = this.frames.get(deviceId);
+    if (mark === undefined) {
+      const frame = this.readLive(deviceId);
+      mark = frame && { at: frame.at, print: frame.print };
+      this.frames.set(deviceId, mark);
+    }
+    return mark;
   }
 
   /** A camera's streams, read fresh: a popup's camera may be one no widget has asked for. */
@@ -441,6 +516,7 @@ export default class CameraService {
       this.requested.delete(k);
       this.last.delete(k);
       this.imageUrls.delete(k);
+      this.frames.delete(k);
     }
   }
 

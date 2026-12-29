@@ -1278,6 +1278,8 @@
     "keepAwake": "Keep screen on",
     "keepAwakeLock": "The screen stays on while this page is open.",
     "keepAwakeVideo": "Uses a silent video to keep the screen on. If it still sleeps, turn off sleep in the device's settings.",
+    "together": "Show everything at once",
+    "togetherText": "A dashboard shows when its widgets are ready, not one by one, so it may take a little longer. It doesn't wait long for a slow one.",
     "dim": "Dim",
     "dimOff": "Off",
     "dimText": "Darkens the whole page, as if the screen were turned down.",

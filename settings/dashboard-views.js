@@ -67,6 +67,7 @@
       if (wd.drag) wd.endDrag(false);
       if (wd.resizing) wd.endResize(false);
       if (wd.hideNav) wd.hideNav();
+      wd.endHold();
       wd.sizes.disconnect();
       if (wd.dismissUndo) wd.dismissUndo();
       if (wd.clearSaveProblem) wd.clearSaveProblem();
@@ -328,6 +329,7 @@
       wd.syncAddress();
       wd.drawPages();
       wd.drawAhead();
+      wd.holdGrid();
       if (!editing) wd.onSyncOpen(dashboard.id);
     }
 
@@ -830,6 +832,7 @@
       stepColumns(root);
       for (const [page, view] of wd.builtPages()) syncPage(page.columns, view);
       wd.sweepFrames();
+      wd.recallHeights();
       wd.stampPages();
       wd.layoutWide();
     }

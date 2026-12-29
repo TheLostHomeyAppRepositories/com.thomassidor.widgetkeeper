@@ -1278,6 +1278,8 @@
     "keepAwake": "Nie wygaszaj ekranu",
     "keepAwakeLock": "Ekran pozostaje włączony, dopóki ta strona jest otwarta.",
     "keepAwakeVideo": "Używa cichego wideo, by ekran się nie wygaszał. Jeśli mimo to gaśnie, wyłącz uśpienie w ustawieniach urządzenia.",
+    "together": "Pokaż wszystko naraz",
+    "togetherText": "Pulpit pojawia się, gdy jego widżety są gotowe, a nie jeden po drugim. Może to potrwać trochę dłużej. Na wolny widżet nie czeka długo.",
     "dim": "Przyciemnij",
     "dimOff": "Wył.",
     "dimText": "Przyciemnia całą stronę, jakby zmniejszono jasność ekranu.",

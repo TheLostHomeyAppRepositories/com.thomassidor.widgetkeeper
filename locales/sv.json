@@ -1278,6 +1278,8 @@
     "keepAwake": "Håll skärmen på",
     "keepAwakeLock": "Skärmen är på så länge den här sidan är öppen.",
     "keepAwakeVideo": "Använder en tyst video för att hålla skärmen på. Om den ändå släcks, stäng av viloläget i enhetens inställningar.",
+    "together": "Visa allt på en gång",
+    "togetherText": "En panel visas när dess widgetar är klara, inte en i taget. Det kan ta lite längre tid. En långsam widget väntar den inte länge på.",
     "dim": "Dämpa",
     "dimOff": "Av",
     "dimText": "Gör hela sidan mörkare, som om skärmen var nedskruvad.",

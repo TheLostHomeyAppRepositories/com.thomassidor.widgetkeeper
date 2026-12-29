@@ -16,6 +16,10 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 - A *Widget Builder* button and *Flow Buttons* say so when Homey doesn't answer and the tap may have been carried out all the same. A second tap on a Widget Builder button while Homey is still busy is no longer ignored without a word.
 - A dashboard that can't reach Widgetkeeper as it opens tries again after 5 and 15 seconds, then every 45 as before.
 
+### Web dashboards: opening without the jumping
+- Widgets no longer push each other around while a dashboard opens: each browser remembers how tall every widget was, so they come up in their places. The first time a dashboard opens in a browser they still move.
+- **Show everything at once** (Settings, *Screen*; off until you turn it on, for each browser): a dashboard shows when the widgets on screen are ready, not one by one (a user's request). It may take a little longer to appear, but doesn't wait long for a slow widget. It goes for switching and rotating dashboards and for pages too.
+
 ### Popups: a large size, and live video that's easier to find
 - **Large:** the *Show* and *Ask* cards have a new size between normal and full screen: about 85% of a web dashboard's page, with the dashboard still in sight around it (EdP's request). Your Flows keep working as they are.
 - **Live video** was easy to miss: the choice between images and live video now comes right after the picture, and the picture list says which cameras can play it.
@@ -25,6 +29,10 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 - **What a press shows:** a button, or any component with an action under *When tapped*, can light up, show a bar that runs out or an outline for a second. It starts as you tap, without waiting for Homey or the device, and clears by itself (a user's request).
 - If the command fails it turns red, or orange when Homey didn't answer.
 - New buttons light up. The ones you have look as before until you pick something in their settings.
+
+### Cameras: a still from the last live view
+- Some cameras only renew their picture when something happens, or show *No image* until then. After live view, such a camera now keeps the last live frame, with its time, until its own picture changes (Leeuwhoofd's request). The app keeps the frame, so it's there when you open the dashboard again and on your other screens.
+- A picture from before today shows its day as well as its time.
 
 ### Widget Builder: your own icons
 - **Fixed:** picking *Your own picture* as an icon closed the window and added nothing. An SVG, PNG or JPG file now works, on a component and in a rule (reported by Matthias_Konenberg).
