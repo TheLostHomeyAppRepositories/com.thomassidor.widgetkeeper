@@ -9,7 +9,7 @@ Paste everything below this comment into the forum editor.
   group of their own below, until it goes live. Update both version numbers with each release.
 - The Widget Builder's section shows docs/forum/builder-examples.jpg (the 1.4.0 teaser's Made with panel, cropped) and
   docs/forum/web-builder.jpg (docs/web/builder.webp on the brand background, as `npm run forum-images` makes it), and docs/forum/web-contexts.jpg
-  (docs/web/contexts.webp alike: a context aware widget, 1.5.0).
+  (docs/web/contexts.webp alike: a context aware widget, 1.5.0). The web dashboards' carousel has docs/forum/web-pages.jpg since 1.7.0.
 - The post opens with the seven example dashboards as a carousel. They and the web dashboards are docs/forum/*.jpg (`npm run forum-images`), 1380 wide, shown at 690.
 -->
 
@@ -35,9 +35,9 @@ Hi all,
 
 **Widgetkeeper** is extra dashboard widgets for Homey Pro, made to sit naturally next to Homey's own with the same look and feel. Use them on Homey's dashboards, or on web dashboards you build yourself and open in any browser: a wall tablet, an old iPad, a computer or a TV.
 
-> :white_check_mark: **Live version (1.6.0):** https://homey.app/a/com.thomassidor.widgetkeeper/
+> :white_check_mark: **Live version (1.6.1):** https://homey.app/a/com.thomassidor.widgetkeeper/
 >
-> :test_tube: **Test version (1.6.1):** https://homey.app/a/com.thomassidor.widgetkeeper/test/
+> :test_tube: **Test version (1.7.0):** https://homey.app/a/com.thomassidor.widgetkeeper/test/
 
 ## The widgets
 
@@ -52,7 +52,7 @@ Make a widget that shows exactly what you want, and put it on your Homey dashboa
 * **Pick what goes in it:** values, charts, gauges, switches, sliders, buttons, texts with values in them, pictures and more, or start from a ready-made tile that looks like the other widgets.
 * **Drag things where you want them** and make them bigger or smaller. You see your own devices while you build.
 * **Change colour with a value:** a tile turns red when the front door is unlocked, or hides when the car isn't charging.
-* **Buttons that do things:** switch a device, set a variable or start a Flow.
+* **Buttons that do things:** switch a device, set a variable or start a Flow, and show at once that you pressed them.
 * **Let your Flows fill it in:** a message, a number, a colour or an icon, set from a Flow card.
 * **One design for many devices:** pick the device where you place the widget. Change a design once, and every dashboard that has it follows.
 * **Context aware widgets:** one widget that changes with what's going on, such as the TV's remote while the TV is on.
@@ -72,11 +72,13 @@ How it works: https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets
 
 ## :desktop_computer: Web dashboards
 
-Build dashboards of your widgets on a page served by your Homey, and open them in any browser, at home or away. Turn them on under **Apps → Widgetkeeper → Configure**. More on GitHub: https://github.com/thomassidor/widgetkeeper#web-dashboards
+Build dashboards of your widgets on a page served by your Homey, and open them in any browser, at home or away. A dashboard can have several pages that you swipe between. Turn them on under **Apps → Widgetkeeper → Configure**. More on GitHub: https://github.com/thomassidor/widgetkeeper#web-dashboards
 
 [grid mode=carousel]
 
 ![A web dashboard in a browser|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/forum/web-dashboard.jpg)
+
+![A web dashboard with three pages, in the middle of a swipe|690x456](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/forum/web-pages.jpg)
 
 ![A light web dashboard|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/forum/web-light.jpg)
 

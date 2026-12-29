@@ -301,6 +301,8 @@ Your Widgetkeeper widgets in any browser: a wall tablet, an old iPad, a computer
 - Add `?scale=0.8` to the address to draw a dashboard's widgets smaller, so more fits on the screen, or `?scale=1.25` to draw them larger (0.25 to 4; `80%` works too). With kiosk mode: `?kiosk=1&scale=0.8`. The editor stays at its usual size.
 
 ### Pages
+<img src="docs/web/pages.webp" alt="A web dashboard on a wall tablet in the middle of a swipe: the home page leaves to the left as the energy page comes in from the right, with three dots at the bottom" width="100%">
+
 A dashboard can hold up to ten pages, for example one for the home, one for energy and one for cameras on a wall tablet. Swipe sideways to switch, as on Homey's own dashboards, or tap the dots at the bottom; on a computer the arrow keys work too. The widgets on the other pages keep running, so a page you come back to is there at once, with its values up to date.
 
 - In the editor, **Add page** (the + after the dots) makes an empty page or one with a copy of another dashboard's widgets; that dashboard stays as it is. Drag a dot to change the order; the bin removes the page you're on.
