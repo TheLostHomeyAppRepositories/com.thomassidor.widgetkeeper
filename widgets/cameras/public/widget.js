@@ -5,7 +5,8 @@
  * server), trying the camera's next stream when one won't play (an H.265 one); tapping again, or the
  * `liveFor` setting's 30 s to 5 minutes, ends it ("Until tapped": only a tap, and it comes back when the
  * page shows again). A camera with video but no snapshot (Aqara's) gets a frame grabbed from a
- * short-lived stream instead, at most once a minute. From a 5-minute refresh up (battery cameras) the app keeps
+ * short-lived stream instead, at most once a minute. A camera whose own picture didn't change over a live view keeps that
+ * view's last frame until it does: some only renew it on an event, or give a "No image" picture until then. From a 5-minute refresh up (battery cameras) the app keeps
  * the last picture, so showing the page asks no camera until a picture is due; with Only by Flow (`refreshMs`
  * Infinity) only the Flow card takes a new one. A battery camera's caption shows its battery when it's low (or always,
  * or never: the `battery` setting): yellow below 20 %, red below 10 % or with its low-battery alarm on.
@@ -15,7 +16,7 @@
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, svgIcon, onTap, touchGuard, messageLine, openVideoStream, playVideoTrack, playCameraStream, streamConnection, streamWait } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, svgIcon, formatSince, onTap, touchGuard, messageLine, openVideoStream, playVideoTrack, playCameraStream, streamConnection, streamWait } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const LIVE_MAX_MS = 5 * 60e3; // the default, and for a missing or unknown `liveFor`
@@ -28,6 +29,8 @@
   const KEPT_FROM_MS = 5 * 60e3; // a `refresh` from this up: the app keeps each picture, and a camera is only asked when one is due
   const KEPT_RETRY_MS = 5 * 60e3; // and a picture that didn't come isn't asked for again sooner
   const DIRECT_RETRY_MS = 5 * 60e3; // a camera on the app route tries its own URL again this often
+  const FRAME_EARLY_MS = 3000; // a live view is kept this soon too: leaving the dashboard may end the page before its last frame is sent
+  const FRAME_AUTO_MS = 5 * 60e3; // Always live, which comes and goes by itself, has a frame kept at most this often
   const GRAB_WIDTH = 640; // px; a grabbed frame is scaled down to this
 
   // The web dashboards' own full screen icons (settings/dashboard.js).
@@ -57,7 +60,6 @@
     return value === 'off' || value === 'always' ? value : 'low';
   }
 
-  /** Loads an image off-screen, so a tile only swaps once the new snapshot has decoded. */
   /** The video's current frame as a JPEG data URL, or null before it has a size. */
   function captureFrame(video) {
     const w = video.videoWidth, h = video.videoHeight;
@@ -90,7 +92,30 @@
 
   const timedOut = () => Object.assign(new Error('Snapshot timed out'), { timeout: true });
 
-  /** Loads an image; gives up after SNAPSHOT_TIMEOUT_MS (`timeout`), so a camera that hangs doesn't hold up the others. */
+  /**
+   * A picture's fingerprint, the same on every screen: its length and a hash (FNV-1a) of its bytes. Null for an empty
+   * one. Homey's `lastUpdated` can't tell a new picture: a driver that takes one on request never moves it.
+   */
+  function printOf(bytes) {
+    if (!bytes.length) return null;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193);
+    return `${bytes.length}:${h >>> 0}`;
+  }
+
+  /** The fingerprint of a `data:` picture (the app's); null for any other address. */
+  function printOfData(src) {
+    const m = /^data:[^,]*;base64,(.*)$/.exec(src || '');
+    if (!m) return null;
+    try {
+      const text = atob(m[1]);
+      const bytes = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+      return printOf(bytes);
+    } catch (err) { return null; }
+  }
+
+  /** Loads an image off-screen, so a tile only swaps once the new snapshot has decoded; gives up after SNAPSHOT_TIMEOUT_MS (`timeout`), so a camera that hangs doesn't hold up the others. */
   function preload(src) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -184,7 +209,8 @@
     /**
      * @type {Map<string, {tile: HTMLElement, img: HTMLImageElement, video: HTMLVideoElement, icon: HTMLElement,
      *   name: HTMLElement, battery: HTMLElement, batteryKey: string, full: HTMLElement, badge: HTMLElement, note: HTMLElement, loadedAt: number, noteTimer: any,
-     *   grabAt: number | null, grabFailed: boolean, askedAt: number | null, frameRead: boolean, due: boolean}>}
+     *   grabAt: number | null, grabFailed: boolean, askedAt: number | null, frameRead: boolean, due: boolean,
+     *   pictureAt: number, print: string | null, held: boolean, frameAt: number, framePost: Promise<any> | null, frameSentAt: number}>}
      */
     const tiles = new Map();
 
@@ -262,13 +288,12 @@
             }
             continue;
           }
-          if (keptMs && !keptDue(tile)) continue;
+          if (keptMs && !keptDue(d, tile)) continue;
           try {
             if (keptMs) await loadKept(d, tile);
-            else {
+            else if (!(await frameStays(d, tile))) {
               const src = await loadSnapshot(d);
-              if (tiles.get(d.id) !== tile) continue;
-              showImage(tile, src);
+              if (tiles.get(d.id) === tile && !tile.held) showPicture(tile, src); // held: a live view ended meanwhile
             }
           } catch (err) {
             if (!(err && err.limited)) console.error(err);
@@ -281,14 +306,14 @@
     }
 
     /** On a long refresh: whether to ask the app, as the picture shown is old enough and the last try isn't recent. */
-    function keptDue(tile) {
-      if (tile.due) return true;
-      if (tile.loadedAt > 0 && now() - tile.loadedAt < keptMs) return false;
+    function keptDue(d, tile) {
+      if (tile.due || waitingFrame(d, tile)) return true; // a waiting frame alone doesn't make the app ask the camera
+      if (tile.pictureAt > 0 && now() - tile.pictureAt < keptMs) return false;
       return tile.askedAt == null || now() - tile.askedAt >= KEPT_RETRY_MS;
     }
 
-    /** The time of the picture a tile shows, so the app doesn't send that one again. */
-    const haveParam = (tile) => (tile.loadedAt > 0 ? `&have=${tile.loadedAt}` : '');
+    /** The time of the picture a tile has, so the app doesn't send that one again. */
+    const haveParam = (at) => (at > 0 ? `&have=${at}` : '');
 
     /**
      * On a long refresh, a Flow renewed this camera's picture (a video-only camera's is `grab`bed here): the tile is
@@ -305,11 +330,164 @@
     /** A long refresh's picture: the app's kept one while it's young enough, else a new one it keeps. */
     async function loadKept(d, tile) {
       tile.askedAt = now();
-      const s = await withTimeout(api('GET', `/snapshot?deviceId=${encodeURIComponent(d.id)}&maxAge=${keptMs / 1000}${haveParam(tile)}`), SNAPSHOT_TIMEOUT_MS);
+      let s;
+      try {
+        s = await withTimeout(api('GET', `/snapshot?deviceId=${encodeURIComponent(d.id)}&maxAge=${keptMs / 1000}${haveParam(tile.pictureAt)}`), SNAPSHOT_TIMEOUT_MS);
+      } catch (err) {
+        if (waitingFrame(d, tile)) await keepShowing(d, tile, null, null); // no picture: the frame is all there is
+        throw err;
+      }
       tile.due = false;
-      if (s.same) return;
-      const src = await preload(`data:${s.type};base64,${s.data}`);
-      if (tiles.get(d.id) === tile) showImage(tile, src, s.at);
+      const frame = waitingFrame(d, tile);
+      if (s.same && !frame) return;
+      const at = s.same ? tile.pictureAt : s.at;
+      const src = !s.same ? await preload(`data:${s.type};base64,${s.data}`) : tile.held ? null : tile.img.getAttribute('src');
+      if (tiles.get(d.id) !== tile) return;
+      if (tile.held || frame) {
+        const print = src == null ? tile.print : printOfData(src);
+        // The picture the frame stands in for: known from before the live view, else this one if it's older than the frame.
+        const before = frame ? frame.print : tile.print;
+        const same = before == null ? at < (frame ? frame.at : tile.loadedAt) : before === print;
+        if (print != null && same && await keepShowing(d, tile, print, before)) {
+          tile.pictureAt = at;
+          return;
+        }
+        if (tiles.get(d.id) !== tile) return;
+        dropFrame(d, tile);
+      }
+      if (src != null) showPicture(tile, src, at);
+    }
+
+    // ---------------------------------------------------------------- a live view's last frame
+
+    /**
+     * After live view a tile shows its last frame, until the camera gives another picture than before. One that takes a
+     * picture on request is back on its own at once; one that only renews it on an event (Eufy's), gives a "No image"
+     * picture or none at all keeps the frame. The app keeps it too, for the next page load and the other screens.
+     */
+    function holdFrame(tile, src, at = now()) {
+      tile.held = true;
+      showImage(tile, src, at);
+    }
+
+    /** The frame the app keeps (`/state`'s `frame`), when this tile hasn't dealt with it yet and shows no newer one. */
+    function waitingFrame(d, tile) {
+      return d.frame && d.frame.at > tile.frameAt && !(tile.held && tile.loadedAt > d.frame.at) ? d.frame : null;
+    }
+
+    /** The fingerprint of the picture at the camera's address; null when it can't be read this way. */
+    async function directPrint(d) {
+      const abort = typeof AbortController === 'function' ? new AbortController() : null;
+      try {
+        return await withTimeout((async () => {
+          const res = await fetch(directUrl(d), abort ? { signal: abort.signal } : {});
+          if (!res.ok || !/^image\//.test(res.headers.get('content-type') || '')) return null;
+          return printOf(new Uint8Array(await res.arrayBuffer()));
+        })(), SNAPSHOT_TIMEOUT_MS);
+      } catch (err) {
+        if (abort) abort.abort();
+        if (err && err.timeout) throw err;
+        return null;
+      }
+    }
+
+    /**
+     * The fingerprint of the camera's picture now, by the way it loads (`appRoute`, with the same try at its own URL
+     * every DIRECT_RETRY_MS). Null when only an image can tell (loadSnapshot()); throws when there's no picture.
+     */
+    async function readPrint(d) {
+      const moved = appRoute.get(d.id);
+      if (moved == null || now() - moved >= DIRECT_RETRY_MS) {
+        const print = await directPrint(d);
+        if (print != null && moved != null) appRoute.delete(d.id);
+        if (print != null || moved == null) return print;
+        appRoute.set(d.id, now());
+      }
+      return printOfData(await appUrl(d));
+    }
+
+    /** Whether the tile stays on (or goes to) a live view's frame, as the camera's picture is still the same one. */
+    async function frameStays(d, tile) {
+      const frame = waitingFrame(d, tile);
+      if (!tile.held && !frame) return false;
+      const before = frame ? frame.print : tile.print;
+      const shown = tile.loadedAt;
+      // The tile went, or a live view started or ended meanwhile: this read no longer says anything.
+      const outdated = () => tiles.get(d.id) !== tile || !!live || tile.loadedAt !== shown;
+      let src = null;
+      try {
+        const first = await readPrint(d);
+        // What the picture was before isn't known: a second read tells whether the camera renews it by itself.
+        const print = first != null && before == null ? await readPrint(d) : first;
+        if (outdated()) return true;
+        if (print != null) {
+          if (print === (before == null ? first : before)) return keepShowing(d, tile, print, before);
+          dropFrame(d, tile);
+          return false;
+        }
+        src = await loadSnapshot(d);
+      } catch (err) {
+        return outdated() || keepShowing(d, tile, null, before); // no picture: the frame is all there is
+      }
+      if (outdated()) return true;
+      dropFrame(d, tile);
+      showPicture(tile, src);
+      return true;
+    }
+
+    /** Shows the frame (the app's, if it has a newer one) and remembers which picture it stands in for. */
+    async function keepShowing(d, tile, print, before) {
+      const frame = waitingFrame(d, tile);
+      if (frame) {
+        const s = await withTimeout(api('GET', `/snapshot?deviceId=${encodeURIComponent(d.id)}&live=1`), SNAPSHOT_TIMEOUT_MS);
+        if (!s || s.none) { tile.frameAt = frame.at; return tile.held; }
+        const src = await preload(`data:${s.type};base64,${s.data}`);
+        if (tiles.get(d.id) !== tile) return true;
+        tile.frameAt = s.at;
+        holdFrame(tile, src, s.at);
+      }
+      if (print != null) {
+        tile.print = print;
+        if (before == null) settleFrame(d, tile, print);
+      }
+      return true;
+    }
+
+    /** The camera gave another picture: the frame goes, here and in the app. */
+    function dropFrame(d, tile) {
+      const frame = waitingFrame(d, tile);
+      if (frame) tile.frameAt = frame.at;
+      tile.held = false;
+      tile.print = null;
+      settleFrame(d, tile, null);
+    }
+
+    /** Tells the app what became of the frame it keeps, once it has it: its picture's fingerprint, or null to let it go. */
+    function settleFrame(d, tile, print) {
+      Promise.resolve(tile.framePost)
+        .then(() => (tile.frameAt ? api('POST', '/snapshot', { deviceId: d.id, live: true, at: tile.frameAt, print }) : null))
+        .catch(err => console.error(err));
+    }
+
+    /** Gives the app a live view's frame to keep. A video-only camera's is its picture, kept on the long refresh as a grabbed one. */
+    function sendFrame(d, tile, src) {
+      if (!d.image) {
+        if (keptMs) keepFrame(d, src);
+        return;
+      }
+      if (d.id === autoId && tile.frameSentAt && now() - tile.frameSentAt < FRAME_AUTO_MS) return;
+      tile.frameSentAt = now();
+      const data = src.slice(src.indexOf(',') + 1);
+      const post = tile.framePost = Promise.resolve(tile.framePost)
+        .then(() => api('POST', '/snapshot', { deviceId: d.id, live: true, type: 'image/jpeg', data, print: tile.print }))
+        .then((res) => { if (res && res.at) tile.frameAt = res.at; })
+        .catch(err => console.error(err))
+        .finally(() => { if (tile.framePost === post) tile.framePost = null; });
+    }
+
+    /** The live video's frame right now, or null. */
+    function liveFrame(tile) {
+      try { return captureFrame(tile.video); } catch (err) { return null; }
     }
 
     /** A video-only camera on a long refresh: first the frame kept from before, which also says when the next grab is due. */
@@ -317,7 +495,7 @@
       if (tile.frameRead) return;
       tile.frameRead = true;
       try {
-        const s = await withTimeout(api('GET', `/snapshot?deviceId=${encodeURIComponent(d.id)}&saved=1${haveParam(tile)}`), SNAPSHOT_TIMEOUT_MS);
+        const s = await withTimeout(api('GET', `/snapshot?deviceId=${encodeURIComponent(d.id)}&saved=1${haveParam(tile.loadedAt)}`), SNAPSHOT_TIMEOUT_MS);
         if (!s || s.none || s.same || tiles.get(d.id) !== tile) return;
         const src = await preload(`data:${s.type};base64,${s.data}`);
         if (tiles.get(d.id) !== tile) return;
@@ -332,6 +510,12 @@
     function keepFrame(d, src) {
       const data = src.slice(src.indexOf(',') + 1);
       api('POST', '/snapshot', { deviceId: d.id, type: 'image/jpeg', data }).catch(err => console.error(err));
+    }
+
+    /** The camera's own picture. */
+    function showPicture(tile, src, at = now()) {
+      tile.pictureAt = at;
+      showImage(tile, src, at);
     }
 
     function showImage(tile, src, at = now()) {
@@ -446,8 +630,11 @@
       const every = d && !('missing' in d) && !d.image ? grabMs : refreshMs;
       // Only by Flow has no interval to be late for, so its picture always says when it's from.
       const stale = tile.loadedAt > 0 && (every === Infinity || now() - tile.loadedAt > 2 * every + 5000);
-      tile.badge.textContent = stale
-        ? timeFormatter(undefined, opts.timeFormat, '2-digit').format(new Date(tile.loadedAt)) : '';
+      const today = new Date(tile.loadedAt).toDateString() === new Date(now()).toDateString();
+      // A picture from before today says which day.
+      tile.badge.textContent = !stale ? ''
+        : today ? timeFormatter(undefined, opts.timeFormat, '2-digit').format(new Date(tile.loadedAt))
+        : formatSince(tile.loadedAt, now(), undefined, undefined, opts.timeFormat);
       tile.badge.style.display = stale ? '' : 'none';
     }
 
@@ -528,14 +715,16 @@
       live = null;
       leaveFull();
       clearTimeout(l.maxTimer);
+      clearTimeout(l.frameTimer);
       const tile = tiles.get(l.id);
       if (tile) {
-        // A video-only camera keeps the last frame it showed live.
+        // The tile keeps the last frame it showed live: a video-only camera until the next grab, another as `holdFrame()` says.
         const d = devices.find(x => x.id === l.id);
-        if (l.playing && d && !('missing' in d) && !d.image) {
-          let src = null;
-          try { src = captureFrame(tile.video); } catch (err) { /* no frame */ }
-          if (src) { tile.grabAt = now(); tile.grabFailed = false; showImage(tile, src); }
+        const src = l.playing && d && !('missing' in d) ? liveFrame(tile) : null;
+        if (src) {
+          if (d.image) holdFrame(tile, src);
+          else { tile.grabAt = now(); tile.grabFailed = false; showImage(tile, src); }
+          sendFrame(d, tile, src);
         }
       }
       if (l.stream) l.stream.stop();
@@ -563,7 +752,7 @@
       const tile = tiles.get(d.id);
       // The page just opened: its snapshot shows while the stream connects, as it would after a tap.
       if (tile && d.image && !tile.loadedAt) {
-        loadSnapshot(d).then((src) => { if (tiles.get(d.id) === tile) showImage(tile, src); }).catch(() => { /* the stream may still play */ });
+        loadSnapshot(d).then((src) => { if (tiles.get(d.id) === tile && !tile.held) showPicture(tile, src); }).catch(() => { /* the stream may still play */ });
       }
       startLive(d);
     }
@@ -620,8 +809,9 @@
       clearTimeout(autoTimer);
       autoTimer = null;
       const order = videoOrder(d);
-      const l = { id: d.id, stream: null, playing: false, maxTimer: null, direct: false };
+      const l = { id: d.id, stream: null, playing: false, maxTimer: null, frameTimer: null, direct: false };
       live = l;
+      if (!tile.held) tile.print = printOfData(tile.img.getAttribute('src')); // the picture this live view starts from
       tile.tile.classList.add('connecting');
       expand(tile, true);
       if (liveMs != null && d.id !== autoId) l.maxTimer = setTimeout(() => { if (live === l) stopLive(); }, liveMs);
@@ -631,6 +821,10 @@
           streamWorked(d.id, videoId);
           tile.tile.classList.remove('connecting');
           tile.tile.classList.add('live');
+          l.frameTimer = setTimeout(() => {
+            const src = live === l ? liveFrame(tile) : null;
+            if (src) sendFrame(d, tile, src);
+          }, FRAME_EARLY_MS);
         },
         onStreamFailed(videoId, why, i) {
           streamFailed(d.id, videoId);
@@ -698,6 +892,10 @@
       tile = {
         tile: node, img, video, icon, name, battery, batteryKey: '', full, badge, note: noteEl, loadedAt: 0, noteTimer: null,
         grabAt: null, grabFailed: false, askedAt: null, frameRead: false, due: false,
+        // The camera's own picture: when it's from (`loadedAt` is what shows), and its fingerprint while that matters.
+        pictureAt: 0, print: null,
+        // `held`: a live view's last frame shows instead. `frameAt`: the app's time of the last one this tile dealt with.
+        held: false, frameAt: 0, framePost: null, frameSentAt: 0,
       };
 
       // A tap (the kit's, as Quick Actions'): a drag is left to the dashboard, so it still scrolls.
@@ -810,7 +1008,7 @@
       // A Flow may have renewed a picture while the page was hidden: the app's answer says, without asking the camera.
       if (keptMs) {
         for (const tile of tiles.values()) {
-          tile.due = tile.loadedAt > 0;
+          tile.due = tile.pictureAt > 0;
           tile.frameRead = false;
         }
       }
