@@ -657,7 +657,7 @@
         }
       }
       const path = `/web/dashboards/${encodeURIComponent(from)}/widgets/${encodeURIComponent(at.widget.id)}/copy`;
-      const payload = { to: target.id, column, ...(as ? { as } : {}) };
+      const payload = { to: target.id, column, ...(as ? { as } : {}), once: wd.onceId() };
       const snapshot = JSON.stringify(wd.stored(here));
       wd.saving = wd.saving.then(async () => {
         if (wd.deleted.has(from) || wd.deleted.has(target.id)) return;

@@ -131,7 +131,7 @@
     return d.pages.map((p, i) => {
       const own = columns.slice(from, i === d.pages.length - 1 ? undefined : from + p.columns);
       from += p.columns;
-      return { id: p.id, name: p.name || '', columns: own.length ? own : [[]] };
+      return { id: p.id, columns: own.length ? own : [[]] };
     });
   }
 

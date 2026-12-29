@@ -1759,6 +1759,11 @@
     }
 
 
+    let requests = 0;
+    const pageId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+    /** An id for a request that must run once, however often the browser sends it (`lib/onceCalls.ts`). */
+    wd.onceId = () => `${pageId}-${++requests}`;
+
     wd.saving = Promise.resolve();
     /** The queued saves, but waited for at most `ms`: leaving an editor never hangs on a save that doesn't answer. */
     wd.saved = (ms = SAVE_WAIT_MS) => Promise.race([wd.saving.catch(() => {}), new Promise(r => setTimeout(r, ms))]);

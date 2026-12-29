@@ -77,6 +77,7 @@
       wd.current = null;
       wd.waiting = null;
       wd.sweepFrames();
+      wd.dropSwipes();
     }
 
     /** The page's mode (this browser's own choice, else the theme), the dashboard's backdrop (none: the page's) and its Widget background. */
@@ -919,7 +920,7 @@
       });
     }
 
-    Object.assign(wd, { about, applyTheme, askCode, bar, brand, brandChanged, clearRoot, drawEditBar, editable, liveNote, lockOf, preview,
+    Object.assign(wd, { about, applyTheme, askCode, bar, brand, brandChanged, clearRoot, editable, liveNote, lockOf, preview,
       renderDashboard, renderFailed, renderKey, renderMissing, renderOff, renderPassword, signOut, stepColumns, stored, syncGrid, takeSaved, unsaved, updateDashboard,
       widgetFolder });
   });

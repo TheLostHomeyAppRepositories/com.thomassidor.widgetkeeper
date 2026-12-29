@@ -899,7 +899,7 @@
       for (const b of root.querySelectorAll('.wd-dash-copy')) /** @type {HTMLButtonElement} */ (b).disabled = true;
       wd.saving = wd.saving.then(async () => {
         try {
-          const res = await request('POST', `/web/dashboards/${encodeURIComponent(id)}/copy`, {});
+          const res = await request('POST', `/web/dashboards/${encodeURIComponent(id)}/copy`, { once: wd.onceId() });
           if (res && Array.isArray(res.dashboards)) wd.dashboards = res.dashboards;
           if (res && res.dashboard && wd.navCopied) wd.navCopied(id, res.dashboard.id);
           if (location.hash !== '#/edit' || !res || !res.dashboard) return;

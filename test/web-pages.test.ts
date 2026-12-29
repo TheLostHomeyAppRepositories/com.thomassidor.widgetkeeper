@@ -218,6 +218,27 @@ describe('a dashboard with pages, viewed', () => {
     }
   });
 
+  it('draws only the page on screen again when dark mode comes, the others one after another', async () => {
+    let dark: () => void = () => {};
+    vi.spyOn(window, 'matchMedia').mockImplementation((() => ({ matches: false, addEventListener: (_: string, fn: () => void) => { dark = fn; }, removeEventListener() {} })) as any);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await open([THREE], '#/d/hall');
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(grids().map(widgets)).toEqual([['a', 'b'], ['c'], ['d']]);
+      const before = all('iframe');
+      dark();
+      expect(grids().map(widgets)).toEqual([['a', 'b'], [], []]);
+      expect(all('iframe').some(f => before.includes(f))).toBe(false);
+      dot(3).click(); // one not drawn again yet is drawn as it's shown
+      expect(widgets(grid())).toEqual(['d']);
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(grids().map(widgets)).toEqual([['a', 'b'], ['c'], ['d']]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('has no dots, and no page in its address, for a dashboard without pages', async () => {
     await open([{ id: 'hall', name: 'Hall', columns: [[clock('a')], []] }], '#/d/hall');
     expect([all('.wd-dock').length, app().classList.contains('docked'), grids().length, location.hash]).toEqual([0, false, 1, '#/d/hall']);
@@ -270,6 +291,17 @@ describe("a dashboard's pages in the editor", () => {
     expect([shown(), document.activeElement === dot(3)]).toEqual([3, true]);
     expect(stored().pages.map((p: any) => p.id)).toEqual(['p2', 'p3', 'p1']);
     expect(grid().querySelector('iframe')).toBe(frame);
+  });
+
+  it('keeps its bar over a save, so the field in use stays in use', async () => {
+    await open([THREE], '#/d/hall/edit');
+    const name = document.querySelector<HTMLInputElement>('.wd-bar .wd-name')!;
+    name.focus();
+    name.value = 'Hallway';
+    name.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(30);
+    expect(stored().name).toBe('Hallway');
+    expect([document.contains(name), document.activeElement === name]).toEqual([true, true]);
   });
 
   it('puts a removed page back with Undo', async () => {

@@ -212,7 +212,9 @@ describe('the page: the live connection after sleep', () => {
 describe("the page: its widgets' frames", () => {
   function page() {
     const frames = new Set<any>();
+    let taps = 0;
     const wd: Record<string, any> = {
+      onceId: () => `page-${++taps}`,
       APP_ID: 'app', frames, listeners: new Map(), typeOf: () => ({}), clone: structuredClone, storageGet: () => null, live: true, key: 'k',
       request: vi.fn(async () => ({ ok: true })), homeyRequest: vi.fn(async () => ({})), checkAwake: vi.fn(), hurry: vi.fn(), current: null, failed: vi.fn(),
       keepAwake: { retry() {} },
