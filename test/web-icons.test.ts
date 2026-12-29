@@ -172,6 +172,21 @@ describe('the Header settings', () => {
   });
 });
 
+describe('the button without an icon', () => {
+  it('shows "add an icon" until one is chosen', () => {
+    const pick = (front: any) => mount({ front: { widgets: true, sections: [], ...front } }).brandSection(setRow).querySelector('.wd-dashicon-pick');
+    expect(pick({}).firstElementChild.className).toBe('icon-addIcon');
+    expect(pick({ brand: { icon: 'home' } }).firstElementChild.className).toContain('wd-chosen-icon');
+    expect(readFileSync('settings/dashboard-views.js', 'utf8')).toContain("wd.iconNode(wd.current.dashboard.icon) || icon('addIcon')");
+    expect(readFileSync('settings/dashboard.js', 'utf8')).toMatch(/^ {4}addIcon: 'M/m);
+  });
+
+  // `.wd-btn`'s padding, further down in the file, won over a plain `.wd-dashicon-pick` and squeezed the symbol to 8 px.
+  it('has no padding, whatever .wd-btn has', () => {
+    expect(readFileSync('settings/dashboard.css', 'utf8')).toMatch(/\.wd-btn\.wd-dashicon-pick \{ padding: 0; \}/);
+  });
+});
+
 describe('the page around them', () => {
   it('loads the part and the icons on every page', () => {
     expect(readFileSync('settings/dashboard.js', 'utf8')).toMatch(/const PARTS = \[[^\]]*'icons'/);

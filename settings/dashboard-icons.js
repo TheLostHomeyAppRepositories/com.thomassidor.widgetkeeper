@@ -224,7 +224,7 @@
         noneLabel: t('iconDefault'),
         picked(value) { setBrand('icon', value); drawPick(); },
       }), t('iconChoose'));
-      const drawPick = () => pick.replaceChildren(iconNode(wd.frontPage.brand && wd.frontPage.brand.icon) || icon('image'));
+      const drawPick = () => pick.replaceChildren(iconNode(wd.frontPage.brand && wd.frontPage.brand.icon) || icon('addIcon'));
       drawPick();
       const card = el('div', 'wd-set-card');
       card.append(setRow(t('name'), t('brandNameText'), name, name.id), setRow(t('brandIcon'), t('brandIconText'), pick));
