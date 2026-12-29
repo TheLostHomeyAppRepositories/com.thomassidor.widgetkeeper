@@ -676,6 +676,24 @@ describe('web dashboards: what the editor needs', () => {
 });
 
 describe('web dashboards: the app API', () => {
+  it('copies once, however often the browser sends the request', async () => {
+    const { homey } = setup();
+    const { web } = homey.app;
+    const widget = { id: 'w', type: 'clock', title: '', settings: {}, deviceIds: [] };
+    for (const id of ['one', 'two']) web.save({ id, name: id, columns: [[widget]] });
+    const twice = async (run: (once: string) => Promise<any>, id: string) => {
+      const answers = [await run(id), await run(id)];
+      expect(answers[1]).toEqual(answers[0]);
+      await run(`${id}-again`); // another tap is another copy
+    };
+    await twice(once => api.postWebDashboardPages({ homey, params: { id: 'one' }, body: { from: 'two', once } }), 'pages');
+    expect(web.list()[0].pages).toHaveLength(3);
+    await twice(once => api.postWebWidgetCopy({ homey, params: { id: 'one', widget: 'w' }, body: { to: 'two', column: 0, once } }), 'widget');
+    expect(web.list()[1].columns.flat()).toHaveLength(3);
+    await twice(once => api.postWebDashboardCopy({ homey, params: { id: 'two' }, body: { once } }), 'dashboard');
+    expect(web.list()).toHaveLength(4);
+  });
+
   it("hands a frame's request to its widget's API, the Smart Stack's included", async () => {
     const { homey } = setup();
     const startTimer = vi.fn(async () => ({ instance: 'web-d-w', timers: [], now: 1 }));

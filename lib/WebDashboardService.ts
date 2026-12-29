@@ -1070,7 +1070,6 @@ function settingValue(def: any, value: unknown): unknown {
   }
 }
 
-
 /** Where column `c`'s page ends (the index after its last column); without pages, the dashboard. */
 function pageEnd(d: { columns: unknown[], pages?: WebPage[] | null }, c: number): number {
   const of = columnPages(d);

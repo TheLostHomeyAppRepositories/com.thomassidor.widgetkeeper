@@ -34,8 +34,10 @@ const KEEP_FOR = 30 * 24 * 3600e3;
 /** A frame the widget grabbed: at most 640 px wide, so far under this as base64. */
 const MAX_FRAME_LENGTH = 1024 * 1024;
 const FILE_PREFIX = 'camera-snapshot-';
+const LIVE_PREFIX = `${FILE_PREFIX}live-`;
 /** A live view's last frame, kept beside the camera's own picture under an id of its own. */
-const liveFile = (deviceId: string) => `live:${deviceId}`;
+const LIVE = 'live:';
+const liveFile = (deviceId: string) => `${LIVE}${deviceId}`;
 /** The widget's fingerprint of a picture (`printOf()`): its length and a hash. */
 const PRINT = /^\d{1,9}:\d{1,10}$/;
 
@@ -87,18 +89,18 @@ export type SamePicture = { same: true };
 export type LimitedSnapshot = { limited: true };
 
 /** Where the long refresh's pictures are kept, one per camera. */
-export type SnapshotFiles = { read(id: string): string | null, write(id: string, text: string): void, remove(id: string): void, prune(olderThan: number): void };
+export type SnapshotFiles = { read(id: string): string | null, write(id: string, text: string): void, remove(id: string): void, prune(olderThan: number, liveOnly?: boolean): void };
 
 /** In the app's own `/userdata`, as they can be 2 MB: never in memory or an app setting. Named by a hash, as an id comes from a request. */
 export function snapshotFiles(dir = '/userdata'): SnapshotFiles {
-  const file = (id: string) => join(dir, `${FILE_PREFIX}${createHash('sha256').update(id).digest('hex').slice(0, 32)}.json`);
+  const file = (id: string) => join(dir, `${id.startsWith(LIVE) ? LIVE_PREFIX : FILE_PREFIX}${createHash('sha256').update(id).digest('hex').slice(0, 32)}.json`);
   return {
     read: id => fileStorage(file(id)).read(),
     write: (id, text) => fileStorage(file(id)).write(text),
     remove: id => rmSync(file(id), { force: true }),
-    prune(olderThan) {
+    prune(olderThan, liveOnly = false) {
       for (const name of readdirSync(dir)) {
-        if (!name.startsWith(FILE_PREFIX)) continue;
+        if (!name.startsWith(liveOnly ? LIVE_PREFIX : FILE_PREFIX)) continue;
         const path = join(dir, name);
         if (Date.now() - statSync(path).mtimeMs > olderThan) unlinkSync(path);
       }
@@ -192,6 +194,8 @@ export default class CameraService {
   private keepFailed = new Map<string, number>();
   /** Each camera's live frame without its picture, read from its file once: `/state` names it on every read. */
   private frames = new Map<string, LiveFrameMark | null>();
+  /** The live frames of cameras no longer looked at are cleared out once, on the first `/state`. */
+  private pruned = false;
   /** What's left of the widgets' allowance, as of `at`, and the refusals since the log last said so. */
   private allowance = { left: WIDGET_ALLOWANCE, at: 0, refused: 0, loggedAt: 0 };
 
@@ -229,6 +233,7 @@ export default class CameraService {
 
   /** One entry per device, in the order asked for. A deleted device doesn't fail the others. */
   async getState(deviceIds: string[]): Promise<CameraDevice[]> {
+    this.pruneLive();
     const tm = new Timings();
     const api = await tm.time('api', () => getAppApi(this.homey));
     const show = await deviceNamer(this.homey, tm, this.log, 'Camera');
@@ -458,14 +463,34 @@ export default class CameraService {
     return this.readLive(deviceId) ?? { none: true };
   }
 
+  private pruneLive() {
+    if (this.pruned) return;
+    this.pruned = true;
+    try {
+      this.files.prune(KEEP_FOR, true);
+    } catch (err) {
+      this.log('Could not clear out old live frames:', err);
+    }
+  }
+
+  /** The kept live frame; one past its 30 days is deleted here, as nothing else may be kept to do it. */
   private readLive(deviceId: string): LiveFrame | null {
     const kept = this.readKept(liveFile(deviceId));
+    if (kept && Date.now() - kept.at > KEEP_FOR) {
+      this.frames.set(deviceId, null);
+      try {
+        this.files.remove(liveFile(deviceId));
+      } catch (err) {
+        this.log(`Camera ${deviceId}: could not delete its old live frame:`, err);
+      }
+      return null;
+    }
     return kept && { ...kept, print: (kept as Partial<LiveFrame>).print ?? null };
   }
 
   private liveFrameMark(deviceId: string): LiveFrameMark | null {
     let mark = this.frames.get(deviceId);
-    if (mark === undefined) {
+    if (mark === undefined || (mark && Date.now() - mark.at > KEEP_FOR)) {
       const frame = this.readLive(deviceId);
       mark = frame && { at: frame.at, print: frame.print };
       this.frames.set(deviceId, mark);

@@ -3,7 +3,7 @@ const KEPT_MS = 2 * 60e3;
 const MAX_KEPT = 500;
 
 /**
- * Requests that must never run twice (a tap that starts a Flow, or toggles), by the id the web dashboards page gave
+ * Requests that must never run twice (a tap that starts a Flow, or toggles; a copy), by the id the web dashboards page gave
  * each: browsers send a request again by themselves when the kept connection it went out on was closed before an
  * answer, POSTs too, and can't tell whether the app had it. The second one gets the first one's answer.
  */

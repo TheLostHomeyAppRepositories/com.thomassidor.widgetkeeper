@@ -61,7 +61,7 @@ function signedIn(app: WidgetkeeperApp, query: Record<string, string> | undefine
   return !app.webPassword.isSet || app.webPassword.check(query?.session) || !!app.webScreens?.checkSession(query?.session);
 }
 
-/** The web dashboards page's taps, each run once (`postWebCall`). */
+/** The web dashboards page's taps and copies, each run once (`postWebCall`; `once` in a copy's body). */
 const webCalls = new OnceCalls();
 
 const api = {
@@ -488,10 +488,10 @@ const api = {
   },
 
   /** The front page's edit mode: copies a dashboard right after it; answers `{dashboard, dashboards}`. */
-  async postWebDashboardCopy({ homey, query, params }: { homey: Homey, query?: Record<string, string>, params: Record<string, string> }) {
+  async postWebDashboardCopy({ homey, query, params, body }: { homey: Homey, query?: Record<string, string>, params: Record<string, string>, body?: any }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
-    return app.web.duplicate(params?.id || '');
+    return webCalls.run(body?.once, async () => app.web.duplicate(params?.id || ''));
   },
 
   /**
@@ -501,7 +501,7 @@ const api = {
   async postWebWidgetCopy({ homey, query, params, body }: { homey: Homey, query?: Record<string, string>, params: Record<string, string>, body?: any }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
-    return app.web.copyWidget(params?.id || '', params?.widget || '', String(body?.to ?? ''), body?.column, body?.as);
+    return webCalls.run(body?.once, async () => app.web.copyWidget(params?.id || '', params?.widget || '', String(body?.to ?? ''), body?.column, body?.as));
   },
 
   /**
@@ -511,7 +511,7 @@ const api = {
   async postWebDashboardPages({ homey, query, params, body }: { homey: Homey, query?: Record<string, string>, params: Record<string, string>, body?: any }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
-    return app.web.addPages(params?.id || '', String(body?.from ?? ''));
+    return webCalls.run(body?.once, async () => app.web.addPages(params?.id || '', String(body?.from ?? '')));
   },
 
   /** The front page's edit mode: the web dashboards as one file (`WebBackup`), every one or those `?ids=a,b` names. */

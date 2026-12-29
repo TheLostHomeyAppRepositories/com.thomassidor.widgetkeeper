@@ -208,6 +208,7 @@
     // ---- The other pages, drawn ahead -------------------------------------------------------------------------
 
     let ahead = null;
+    const notDrawn = p => !wd.current.views.has(p.id) || !wd.current.views.get(p.id).built;
     /** Draws the pages not shown yet, one after another, so switching to one shows it at once. Not in the editor. */
     function drawAhead(wait = PRELOAD_AFTER_MS) {
       clearTimeout(ahead);
@@ -215,9 +216,9 @@
       if (cur.editing || wd.opts.mountWidget || pages().length < 2) return;
       ahead = setTimeout(() => {
         if (wd.current !== cur) return;
-        const next = !document.hidden && pages().find(p => !cur.views.has(p.id) || !cur.views.get(p.id).built);
+        const next = !document.hidden && pages().find(notDrawn);
         if (next) drawPage(next.id);
-        if (document.hidden || pages().some(p => !cur.views.has(p.id))) drawAhead(PRELOAD_EVERY_MS);
+        if (pages().some(notDrawn)) drawAhead(PRELOAD_EVERY_MS);
       }, wait);
     }
 
@@ -228,6 +229,20 @@
       if (views.get(id).built) return;
       views.get(id).built = true;
       wd.syncGrid();
+    }
+
+    /** Takes the pages that aren't on screen off again, to be drawn anew as at first: all at once is too much for a weak tablet. */
+    function undrawOthers() {
+      endSlide();
+      for (const view of wd.current.views.values()) {
+        if (view.grid === wd.current.grid) continue;
+        for (const entry of view.widgets.values()) wd.sizes.unobserve(entry.el);
+        view.widgets.clear();
+        view.covers.clear();
+        view.grid.replaceChildren();
+        view.built = false;
+      }
+      drawAhead();
     }
 
     // ---- The dots -----------------------------------------------------------------------------------------------
@@ -374,6 +389,14 @@
         const ours = !!wd.current && !wd.current.editing && pages().length > 1;
         win.document.documentElement.style.touchAction = ours ? 'pan-y pinch-zoom' : 'manipulation';
       } catch (e) { swiped.delete(win); } // its frame went elsewhere
+    }
+
+    /** The view went: its swipe ends, and its frames' windows are let go of, not only once another dashboard shows. */
+    function dropSwipes() {
+      swipe = null;
+      endSlide();
+      document.documentElement.classList.remove('wd-sliding');
+      for (const win of swiped) letSwipe(win);
     }
 
     /** What a sideways drag there already does something with: a slider, a chart, a row that scrolls. */
@@ -564,7 +587,7 @@
       wd.saving = wd.saving.then(async () => {
         if (wd.deleted.has(id) || wd.deleted.has(from.id)) return;
         try {
-          const res = await request('POST', `/web/dashboards/${encodeURIComponent(id)}/pages`, { from: from.id });
+          const res = await request('POST', `/web/dashboards/${encodeURIComponent(id)}/pages`, { from: from.id, once: wd.onceId() });
           if (res && Array.isArray(res.dashboards)) wd.dashboards = res.dashboards;
           if (!res || !res.dashboard || wd.current !== view) return;
           // Changed here meanwhile: that save brings the pages (it was made from an older copy, so the app merges both).
@@ -613,6 +636,6 @@
       wd.syncGrid();
     }
 
-    Object.assign(wd, { builtPages, drawAhead, drawPages, moveToPage, pageHash, pageName, showAddress, showPage, stampPages, syncAddress, syncViews, watchSwipes });
+    Object.assign(wd, { builtPages, drawAhead, drawPages, dropSwipes, moveToPage, pageName, showAddress, showPage, stampPages, syncAddress, syncViews, undrawOthers, watchSwipes });
   });
 })();

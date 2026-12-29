@@ -32,7 +32,7 @@ interface Window {
     expand: (columns: any[][]) => any[][],
     collapse: (columns: any[][]) => any[][],
     place: (columns: any[][], heightOf: (entry: any) => number, gap: number) => { entry: any, top: number, margin: number, height: number, hidden: boolean }[][],
-    pagesOf: (dashboard: any) => { id: string, name: string, columns: any[][] }[],
+    pagesOf: (dashboard: any) => { id: string, columns: any[][] }[],
     widgetCount: (dashboard: any) => number,
   };
   /** The Widget Builder's built-in ready-mades (settings/dashboard-readymades.js). */

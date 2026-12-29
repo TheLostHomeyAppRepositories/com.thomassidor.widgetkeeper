@@ -300,9 +300,6 @@
     /** Whether a widget's request may do something, so it must never run twice: not a read, nor a stack's or canvas's. */
     const acts = (method, path, body) => method !== 'GET' && !(path === '/call' && body && body.method === 'GET');
 
-    let requests = 0;
-    const pageId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-
     function handle(frame, msg) {
       const id = msg.callbackId;
       const w = frame.widget;
@@ -349,7 +346,7 @@
           // `once`: a browser may send a request again by itself when its connection turns out to be dead; the app runs it once.
           const acting = acts(method, path, data.body);
           wd.checkAwake(acting); // the first tap after a sleep: the live connection comes back with it
-          const once = acting ? { once: `${pageId}-${++requests}` } : {};
+          const once = acting ? { once: wd.onceId() } : {};
           if (acting && !wd.live) wd.hurry();
           (frame.app ? appApi(frame.app, method, path, qs, data.body) : request('POST', '/web/call', { type: w.type, method, path, query, body: data.body == null ? {} : data.body, key: wd.key, ...once }))
             .then(result => { if (frame.gen === gen) reply(frame, id, null, result); }, (err) => {
@@ -477,7 +474,8 @@
 
     function reloadFrames() {
       if (!wd.current) return;
-      for (const view of wd.current.views.values()) view.widgets.clear();
+      wd.current.widgets.clear();
+      wd.undrawOthers();
       wd.syncGrid();
       holdGrid();
     }
