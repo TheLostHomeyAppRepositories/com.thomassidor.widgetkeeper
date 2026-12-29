@@ -145,11 +145,13 @@ html, body { background: transparent !important; }
 /*
  * What a press shows (`pressed`, 1.7.0): over the whole component from the touch on, always running out (widget.js'
  * `PRESSED_MS`, `FAILED_MS`). In the component's colour, or on a solid one (Vivid; a round button) in the colour of the
- * text on it. Opacity rather than color-mix(), for Safari before 16.2.
+ * text on it; a failed one keeps its red, so the others leave it out. Opacity rather than color-mix(), for Safari before 16.2.
  */
 .wb-press { position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit; overflow: hidden; color: var(--wk-c); }
 .wb-bare > .wb-press { border-radius: var(--wb-radius); }
-.wb-fbtn > .wb-press, .wb.wk-deep :is(.wb-k-button:not(.wb-bare), .wb-tile.wb-colored) > .wb-press { color: var(--wk-on); }
+.wb-press:not(.wb-press-failed):is(.wb-fbtn > *, .wb.wk-deep .wb-k-button:not(.wb-bare) > *, .wb.wk-deep .wb-tile.wb-colored > *) { color: var(--wk-on); }
+/* On a shape or a container's fill, which may be that very colour, in the text's. */
+.wb-press:not(.wb-press-failed):is(.wb-k-shape > *, .wb-box-bg:not(.wb-colored) > *) { color: var(--wb-text); }
 .wb-press-light { background: currentColor; animation: wb-press-light 1s ease-in both; }
 @keyframes wb-press-light { 0%, 35% { opacity: .4; } 100% { opacity: 0; } }
 .wb-press-bar::before {
@@ -160,8 +162,8 @@ html, body { background: transparent !important; }
 .wb-press-ring { box-shadow: inset 0 0 0 3px currentColor; animation: wb-press-ring 1s ease-in both; }
 @keyframes wb-press-ring { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
 /* It failed: red, or orange without an answer (it may have worked). */
-.wb .wb-part .wb-press.wb-press-failed { color: var(--wk-red-bright); box-shadow: inset 0 0 0 3px currentColor; animation: wb-press-ring 2s ease-in both; }
-.wb .wb-part .wb-press.wb-press-unsure { color: var(--wk-orange-bright); }
+.wb-press.wb-press-failed { color: var(--wk-red-bright); box-shadow: inset 0 0 0 3px currentColor; animation: wb-press-ring 2s ease-in both; }
+.wb-press.wb-press-unsure { color: var(--wk-orange-bright); }
 .wb-press-failed::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .4; }
 /* A circle's, on the circle (as its fill, below). */
 .wb-shape-circle > .wb-press { border-radius: 50%; inset: auto; left: 50%; top: 50%; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); transform: translate(-50%, -50%); }
