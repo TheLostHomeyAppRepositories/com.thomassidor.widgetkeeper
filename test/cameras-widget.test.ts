@@ -1545,6 +1545,31 @@ describe('a live view\'s last frame on a camera with its own picture (wk-160)', 
     expect(app.frame.data).toBe('FRAME');
   });
 
+  it('makes way for a picture the camera took after the page ended while live', async () => {
+    for (const before of ['yesterday', null]) { // null: it had no picture yet
+      let picture: string | null = before;
+      const { app, open } = setup(() => picture);
+      const one = open();
+      await one.refresh();
+      one.tile('a').click();
+      await vi.advanceTimersByTimeAsync(0);
+      playing(one.tile('a'));
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(app.frame.print).toMatch(before ? /^9:\d+$/ : /^0:0$/);
+      vi.clearAllTimers(); // the page goes: nothing more from it
+      vi.setSystemTime(Date.now() + HOUR);
+
+      const same = open();
+      await same.refresh();
+      expect(same.img()).toBe(FRAME);
+      picture = 'someone at the door';
+      const two = open();
+      await two.refresh();
+      expect(two.img()).toContain('/api/image/img-a');
+      expect(app.frame).toBeNull();
+    }
+  });
+
   it('shows its time, with the day once that is over', async () => {
     const { open } = setup(() => 'No image');
     const one = open();

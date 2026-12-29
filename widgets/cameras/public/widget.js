@@ -31,6 +31,7 @@
   const DIRECT_RETRY_MS = 5 * 60e3; // a camera on the app route tries its own URL again this often
   const FRAME_EARLY_MS = 3000; // a live view is kept this soon too: leaving the dashboard may end the page before its last frame is sent
   const FRAME_AUTO_MS = 5 * 60e3; // Always live, which comes and goes by itself, has a frame kept at most this often
+  const NO_PICTURE = '0:0'; // the fingerprint of a camera without a picture: any it gives later is another one
   const GRAB_WIDTH = 640; // px; a grabbed frame is scaled down to this
 
   // The web dashboards' own full screen icons (settings/dashboard.js).
@@ -406,6 +407,25 @@
       return printOfData(await appUrl(d));
     }
 
+    /**
+     * On a short refresh, once a live view's frame is on its way to the app: which picture it stands in for. Read while
+     * the view is still on, as the page may end with it: one the camera takes after that is newer than the frame, and
+     * the next page couldn't tell (someone at the door stayed hidden behind it).
+     */
+    async function notePicture(d, tile, l) {
+      if (keptMs || tile.print != null) return; // a long refresh goes by the kept picture's time
+      let print;
+      try {
+        print = await readPrint(d);
+        if (print == null) print = printOfData(await loadSnapshot(d));
+      } catch (err) {
+        print = err && (err.limited || err.timeout) ? null : NO_PICTURE;
+      }
+      if (print == null || live !== l || tiles.get(d.id) !== tile || tile.print != null) return;
+      tile.print = print;
+      settleFrame(d, tile, print);
+    }
+
     /** Whether the tile stays on (or goes to) a live view's frame, as the camera's picture is still the same one. */
     async function frameStays(d, tile) {
       const frame = waitingFrame(d, tile);
@@ -469,13 +489,13 @@
         .catch(err => console.error(err));
     }
 
-    /** Gives the app a live view's frame to keep. A video-only camera's is its picture, kept on the long refresh as a grabbed one. */
+    /** Gives the app a live view's frame to keep; whether it did. A video-only camera's is its picture, kept on the long refresh as a grabbed one. */
     function sendFrame(d, tile, src) {
       if (!d.image) {
         if (keptMs) keepFrame(d, src);
-        return;
+        return !!keptMs;
       }
-      if (d.id === autoId && tile.frameSentAt && now() - tile.frameSentAt < FRAME_AUTO_MS) return;
+      if (d.id === autoId && tile.frameSentAt && now() - tile.frameSentAt < FRAME_AUTO_MS) return false;
       tile.frameSentAt = now();
       const data = src.slice(src.indexOf(',') + 1);
       const post = tile.framePost = Promise.resolve(tile.framePost)
@@ -483,6 +503,7 @@
         .then((res) => { if (res && res.at) tile.frameAt = res.at; })
         .catch(err => console.error(err))
         .finally(() => { if (tile.framePost === post) tile.framePost = null; });
+      return true;
     }
 
     /** The live video's frame right now, or null. */
@@ -823,7 +844,7 @@
           tile.tile.classList.add('live');
           l.frameTimer = setTimeout(() => {
             const src = live === l ? liveFrame(tile) : null;
-            if (src) sendFrame(d, tile, src);
+            if (src && sendFrame(d, tile, src) && d.image) notePicture(d, tile, l);
           }, FRAME_EARLY_MS);
         },
         onStreamFailed(videoId, why, i) {

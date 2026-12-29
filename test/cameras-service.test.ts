@@ -486,6 +486,25 @@ describe('a live view\'s last frame (wk-160)', () => {
     expect(stored.size).toBe(0);
   });
 
+  it('is deleted once it is 30 days old, also when nothing else is ever kept', async () => {
+    const DAY = 24 * 3600e3;
+    const { service, make, stored, files } = keeping();
+    await service.getState(['kitchen']);
+    const { at } = service.keepLiveFrame('kitchen', 'image/jpeg', 'LIVE', '1:1');
+    vi.setSystemTime(at + 30 * DAY);
+    expect(await frameOf(service)).toEqual({ at, print: '1:1' });
+    vi.setSystemTime(at + 30 * DAY + 1);
+    expect(await frameOf(service)).toBeUndefined();
+    expect(service.getLiveFrame('kitchen')).toEqual({ none: true });
+    expect(stored.size).toBe(0);
+    // And those of cameras no longer looked at, once per start.
+    files.prune.mockClear();
+    const again = make();
+    await again.getState(['kitchen']);
+    await again.getState(['kitchen']);
+    expect(files.prune.mock.calls).toEqual([[30 * DAY, true]]);
+  });
+
   it('takes only a JPEG of a sensible size for a camera a state named, and no odd fingerprint', async () => {
     const { service } = keeping();
     expect(() => service.keepLiveFrame('kitchen', 'image/jpeg', 'LIVE', null)).toThrow('Invalid frame');
@@ -518,6 +537,13 @@ describe('snapshotFiles', () => {
       utimesSync(join(dir, 'secrets.json'), old, old);
       files.prune(60e3);
       expect(readdirSync(dir)).toEqual(['secrets.json']);
+      // Only the live frames, at the app's start: a picture only a Flow renews may be older.
+      files.write('kitchen', 'x');
+      files.write('live:kitchen', 'x');
+      for (const f of readdirSync(dir)) utimesSync(join(dir, f), old, old);
+      files.prune(60e3, true);
+      expect(files.read('kitchen')).toBe('x');
+      expect(files.read('live:kitchen')).toBeNull();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
