@@ -7,7 +7,7 @@
   <!--
     The web dashboards page (settings/dashboard.js) with the made-up home of showcase-data.js, in a drawn desktop
     browser window: the showcase dashboards as web dashboards, their widgets mounted in place of the iframes (the
-    `mountWidget` hook) with the real widget code. `?v=dashboard|front|editor|settings|preview|light|wide|popup|sync|nightly|copy|kiosk|rotate|addwidget` picks the view (settings: the editor with Flow Buttons' settings dialog open; preview: Energy's editor with a Chart · Scatter (XY)'s settings and its live preview (1.2.0); light: the Kitchen, a light dashboard, in a light browser; wide: Energy's chart across two columns; popup: Security with a Flow's question over it; popuplarge: the same camera in a large popup; sync: Energy's editor with its Sync dialog, linked with the Homey dashboard Energy; nightly: the front page's Settings with the nightly sync, Energy and the Kitchen synced; copy: Energy's editor copying its Chart · Basic to Home; kiosk: Home with `?kiosk=1` on a drawn wall tablet), `&d=<id>` the
+    `mountWidget` hook) with the real widget code. `?v=dashboard|front|editor|settings|preview|light|wide|popup|popuplarge|pages|sync|nightly|copy|kiosk|rotate|addwidget` picks the view (settings: the editor with Flow Buttons' settings dialog open; preview: Energy's editor with a Chart · Scatter (XY)'s settings and its live preview (1.2.0); light: the Kitchen, a light dashboard, in a light browser; wide: Energy's chart across two columns; popup: Security with a Flow's question over it; popuplarge: the same camera in a large popup; pages: Home with Energy and Security as its pages on the wall tablet, in the middle of a swipe (1.7.0); sync: Energy's editor with its Sync dialog, linked with the Homey dashboard Energy; nightly: the front page's Settings with the nightly sync, Energy and the Kitchen synced; copy: Energy's editor copying its Chart · Basic to Home; kiosk: Home with `?kiosk=1` on a drawn wall tablet), `&d=<id>` the
     dashboard (default home). Serve the repo root (the page and mock-web-api.js fetch /app.json and /locales/en.json)
     and open /dev/web-showcase.html; scripts/render-web-showcase.mjs (`npm run web-showcase [-- <view>…]`) renders
     them to docs/web/<view>.webp on a transparent background. The clock is fixed (fixed-clock.js), so every render is
@@ -199,9 +199,18 @@
     const COPY_TO = 'Home';
     const ADD_SEARCH = 'chart';
     const ADD_GROUP = 'Charts';
-    if (VIEW === 'kiosk' && !params.has('kiosk')) history.replaceState(null, '', `${location.pathname}${location.search}&kiosk=1${location.hash}`);
+    if ((VIEW === 'kiosk' || VIEW === 'pages') && !params.has('kiosk')) history.replaceState(null, '', `${location.pathname}${location.search}&kiosk=1${location.hash}`);
     const BOARD = VIEW === 'light' || VIEW === 'background' ? LIGHT_BOARD : VIEW === 'wide' ? WIDE_BOARD : POPUP_VIEW ? POPUP_BOARD
       : VIEW === 'preview' ? PREVIEW_BOARD : VIEW === 'sync' || VIEW === 'copy' || VIEW === 'addwidget' ? SYNC_BOARD : params.get('d') || 'home';
+    // The pages view (1.7.0's poster): Home with Energy's and Security's widgets as its second and third page, in kiosk mode
+    // on the wall tablet, a finger halfway from the first page to the second.
+    if (VIEW === 'pages') {
+      const boards = ['home', 'energy', 'security'].map(id => BOARDS.find(b => b.id === id));
+      Object.assign(boards[0], {
+        pages: boards.map(b => ({ id: `p-${b.id}`, columns: b.columns.length })),
+        columns: boards.flatMap(b => b.columns),
+      });
+    }
     // The builder view (1.4.0's teaser): the Widget Builder on mock-custom.js' living room design.
     const BUILDER_DESIGN = 'd-living';
     const BUILDER_PART = 'Floor lamp';
@@ -217,6 +226,7 @@
       localStorage.setItem('widgetkeeper.web.builderPromo', 'hidden');
       localStorage.setItem('widgetkeeper.web.frontFolded', JSON.stringify(['s2']));
     }
+    const SWIPED = 640; // px
     const HASH = VIEW === 'contexts' ? '#/builder/d-evening' : VIEW === 'sections' ? '#/' : VIEW === 'builder' || VIEW === 'ribbon' ? `#/builder/${BUILDER_DESIGN}` : VIEW === 'front' || VIEW === 'brand' ? '#/' : VIEW === 'nightly' || VIEW === 'rotate' ? '#/edit' : ['editor', 'settings', 'preview', 'sync', 'copy', 'addwidget', 'background'].includes(VIEW) ? `#/d/${BOARD}/edit` : `#/d/${BOARD}`;
 
     // The settings, preview and popup views draw their dialog inside the window: shown non-modal over a backdrop of its
@@ -426,7 +436,22 @@
       || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232A1958'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='3'%3E%3Crect x='11.5' y='11.5' width='17' height='17' rx='5'/%3E%3Crect x='11.5' y='35.5' width='17' height='17' rx='5'/%3E%3Crect x='35.5' y='35.5' width='17' height='17' rx='5'/%3E%3C/g%3E%3Cpath d='M44 11Q44 20 53 20Q44 20 44 29Q44 20 35 20Q44 20 44 11Z' fill='%23fff'/%3E%3C/svg%3E";
     document.getElementById('hash').textContent = HASH === '#/' ? '' : HASH;
     if (VIEW === 'light' || VIEW === 'background') document.querySelector('.window').classList.add('light');
-    if (VIEW === 'kiosk') document.querySelector('.window').classList.add('tablet');
+    if (VIEW === 'kiosk' || VIEW === 'pages') document.querySelector('.window').classList.add('tablet');
+    // The pages view: once the first page is there, a finger drags it halfway and stays.
+    if (VIEW === 'pages') {
+      const drag = () => {
+        const grid = document.querySelector('.wd-grid');
+        if (!grid || !document.querySelector('.wd-dot')) { setTimeout(drag, 50); return; }
+        const at = (type, x) => {
+          const touch = new Touch({ identifier: 1, target: grid, clientX: x, clientY: 500, screenX: x, screenY: 500 });
+          grid.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: [touch], changedTouches: [touch] }));
+        };
+        at('touchstart', 1200);
+        at('touchmove', 1100);
+        at('touchmove', 1200 - SWIPED);
+      };
+      drag();
+    }
     const CROP = ['sync', 'nightly', 'copy', 'rotate', 'addwidget'].includes(VIEW);
     if (CROP) document.body.classList.add('crop');
     if (VIEW === 'rotate' || VIEW === 'addwidget') document.body.classList.add(VIEW);

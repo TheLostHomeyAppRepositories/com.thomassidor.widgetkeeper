@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html class="homey-dark-mode">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New in 1.7.0</title>
+  <!--
+    What's new in 1.7.0 (CHANGELOG.md), in the look of the earlier posters (whats-next-1.6.0.html): pages on a web
+    dashboard, in the middle of a swipe (docs/web/pages.webp), the large popup (docs/web/popuplarge.webp) with its Flow card
+    drawn, then a row of what a press shows and your own icons (the real Widget Builder widget on dev/mock-custom.js'
+    values, its press looks held still halfway), Cameras' still from the last live view (the real widget, its time put on)
+    and what a tablet does on waking and opening. All on made-up data. Plain words: say what it does.
+    scripts/render-whats-next.mjs (`npm run whats-next`) renders it to docs/whats-next-1.7.0.webp at 2x, after
+    `npm run web-showcase -- pages popuplarge`.
+  -->
+  <script src="fixed-clock.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../widgets/spacer/public/kit.css">
+  <link rel="stylesheet" href="../widgets/custom/public/widget.css">
+  <link rel="stylesheet" href="../widgets/cameras/public/widget.css">
+  <script src="../widgets/spacer/public/kit.js"></script>
+  <!-- The renders' times in 24 hours, as the made-up house's. -->
+  <script>WidgetkeeperKit.setTimeFormat('24');</script>
+  <script src="../widgets/spacer/public/icons.js"></script>
+  <script src="../widgets/custom/public/widget.js"></script>
+  <script src="../widgets/cameras/public/widget.js"></script>
+  <script src="mock-util.js"></script>
+  <script src="mock-custom.js"></script>
+  <style>
+    html { background: #0C0B12 !important; }
+    body {
+      margin: 0; padding: 56px 48px 48px; width: 1760px; box-sizing: border-box; font-family: Roboto, sans-serif; color: #FFFFFF;
+      background:
+        radial-gradient(1100px 520px at 18% -4%, rgba(92, 64, 180, 0.55), transparent 70%),
+        radial-gradient(900px 600px at 96% 8%, rgba(42, 25, 88, 0.9), transparent 70%),
+        #0C0B12 !important;
+    }
+
+    header { display: flex; align-items: center; gap: 28px; margin: 0 8px 44px; }
+    .logo {
+      width: 96px; height: 96px; flex: none; border-radius: 26px; background: #2A1958;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 12px 32px rgba(0, 0, 0, 0.4);
+      display: grid; place-items: center;
+    }
+    .logo svg { width: 72px; height: 72px; display: block; }
+    header h1 { margin: 0; font-size: 64px; line-height: 68px; font-weight: 900; letter-spacing: -1.5px; }
+    .eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; font-size: 20px; line-height: 28px; font-weight: 700; color: #B9A6FF; }
+    .eyebrow span { padding: 2px 10px; border-radius: 999px; background: rgba(185, 166, 255, 0.16); font-size: 13px; line-height: 20px; letter-spacing: 0.6px; text-transform: uppercase; }
+    header p { margin: 8px 0 0; font-size: 22px; line-height: 30px; color: #B4B2C6; max-width: 900px; }
+    .chips { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; max-width: 560px; }
+    .chips span { padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: #DCDAE8; font-size: 15px; font-weight: 500; }
+
+    .columns { display: flex; gap: 24px; align-items: stretch; }
+    .columns + .columns, .columns + .feat { margin-top: 24px; }
+    .column { width: 398px; flex: none; display: flex; flex-direction: column; }
+    .column > .feat { flex: 1 1 auto; }
+
+    .feat {
+      background: #111217; border-radius: 28px; padding: 22px 20px 20px; box-sizing: border-box;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    .tag {
+      display: inline-block; margin: 0 0 10px; padding: 3px 10px; border-radius: 999px; font-size: 12px; line-height: 18px;
+      font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; background: rgba(255, 255, 255, 0.08); color: #C9C7D6;
+    }
+    .tag.new { background: #6C4CE0; color: #FFFFFF; }
+    .feat h2 { margin: 0 0 6px; font-size: 24px; line-height: 30px; font-weight: 700; }
+    .feat p { margin: 0 0 18px; font-size: 15px; line-height: 21px; color: #A9A8B8; }
+    .feat .label { margin: 14px 0 8px; font-size: 13px; line-height: 16px; font-weight: 500; color: #8E8DA0; text-transform: uppercase; letter-spacing: 0.5px; }
+    ul.more { margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    ul.more li { font-size: 15px; line-height: 21px; color: #A9A8B8; padding-left: 18px; position: relative; }
+    ul.more li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: #8E6CFF; }
+    ul.more b { color: #FFFFFF; font-weight: 500; }
+
+    .fcs { display: flex; flex-direction: column; gap: 8px; }
+    .fc { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #1F2029; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+    .fc .icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
+    .fc .icon svg { width: 22px; height: 22px; display: block; }
+    .fc .owner { font-size: 12px; line-height: 16px; color: #8E8DA0; }
+    .fc .text { font-size: 15px; line-height: 24px; color: #E4E4E7; }
+    .fc .arg { display: inline-block; padding: 0 8px; border-radius: 6px; background: #2B2C36; color: #FFFFFF; font-weight: 500; line-height: 22px; }
+    .fc .tokens { display: flex; gap: 6px; margin-top: 8px; }
+    .fc .token { padding: 1px 8px 1px 6px; border-radius: 999px; background: rgba(108, 76, 224, 0.3); color: #D9CFFF; font-size: 12px; line-height: 18px; font-weight: 500; }
+    .fc .token::before { content: '◆ '; font-size: 9px; color: #B9A6FF; }
+
+
+    /* A panel's text beside its pictures. */
+    .feat.hero { flex: 1 1 0; min-width: 0; display: flex; gap: 32px; align-items: flex-start; }
+    .hero .side { flex: 1 1 0; min-width: 0; }
+    .hero h2 { font-size: 34px; line-height: 40px; }
+    .hero p { font-size: 17px; line-height: 25px; }
+    .hero ul.more li { font-size: 16px; line-height: 23px; }
+    .hero img.shot { flex: none; width: 1160px; height: auto; display: block; margin: -8px -12px -14px 0; }
+
+    .hero.row2 { align-items: flex-start; }
+    .looks { flex: none; display: flex; gap: 16px; align-items: flex-start; }
+    .looks img, .look { display: block; width: 390px; height: auto; border-radius: 14px; }
+    .looks .stack { display: flex; flex-direction: column; gap: 16px; }
+    .feat.ctx { flex: 1 1 0; min-width: 0; padding-bottom: 26px; }
+    .ctx .hero { display: flex; gap: 32px; }
+    .ctx .hero img.shot { margin-top: -14px; }
+    .examples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 8px; }
+    .cap { margin: 0 0 10px; font-size: 17px; line-height: 24px; font-weight: 500; }
+    .cap small { display: block; font-size: 14px; line-height: 20px; font-weight: 400; color: #8E8DA0; }
+    .column.grow { width: auto; flex: 1 1 0; min-width: 0; }
+    .column.cams { width: 440px; }
+    .column.grow img { display: block; width: calc(100% + 36px); height: auto; margin: -6px -18px -30px; }
+    .column > .feat + .feat { margin-top: 24px; }
+    .column > .feat + .feat ul.more { margin-top: 4px; }
+
+    .feat .label:first-of-type { margin-top: 0; }
+    .side .fcs { margin-top: 18px; }
+    .looks.two img { width: 390px; }
+    .column .look { width: 100%; }
+    .column .look + .look { margin-top: 16px; }
+    .column > .feat.fit { flex: none; }
+    .hero img.tablet { flex: none; width: 1180px; height: auto; display: block; margin: -26px -26px -44px -20px; }
+    .live { padding: 14px; border-radius: 18px; background: #0B0C10; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+    /* A press's look runs out in a second: held where it's halfway, so every render is the same. */
+    .live .wb-press, .live .wb-press::before { animation-play-state: paused !important; animation-delay: -0.4s !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><svg viewBox="0 0 64 64"><g fill="none" stroke="#FFFFFF" stroke-width="3"><rect x="11.5" y="11.5" width="17" height="17" rx="5"/><rect x="11.5" y="35.5" width="17" height="17" rx="5"/><rect x="35.5" y="35.5" width="17" height="17" rx="5"/></g><path d="M44 11Q44 20 53 20Q44 20 44 29Q44 20 35 20Q44 20 44 11Z" fill="#FFFFFF"/></svg></div>
+    <div>
+      <div class="eyebrow">Widgetkeeper 1.7.0 <span>In testing</span></div>
+      <h1>New in 1.7.0</h1>
+      <p>Web dashboards with several pages, large popups, buttons that show your tap, and wall tablets that wake up with everything right.</p>
+    </div>
+    <div class="chips">
+      <span>Pages</span><span>Large popups</span><span>What a press shows</span><span>Your own icons</span><span>Camera stills</span><span>Waking tablets</span><span>120 widgets</span>
+    </div>
+  </header>
+
+  <div class="columns">
+    <section class="feat hero">
+      <div class="side">
+        <span class="tag new">Web dashboards</span>
+        <h2>Several pages in one dashboard</h2>
+        <p>One for the home, one for energy, one for security: swipe between them on a wall tablet, as on Homey's own dashboards.</p>
+        <ul class="more">
+          <li><b>Nothing loads again:</b> a page you come back to is there at once, with its values up to date.</li>
+          <li><b>Swipe, tap the dots</b> or use the arrow keys.</li>
+          <li><b>Add page</b> makes an empty one, or a copy of a dashboard you have.</li>
+          <li><b>Up to ten pages</b> and 120 widgets, twice as many as before.</li>
+          <li><b>Your dashboards stay as they are</b> until you add a page.</li>
+        </ul>
+      </div>
+      <img decoding="sync" class="tablet" src="../docs/web/pages.webp" alt="" width="1180" height="779">
+    </section>
+  </div>
+
+  <div class="columns">
+    <section class="feat hero">
+      <img decoding="sync" class="shot" style="width:940px;margin:-10px -4px -20px -22px" src="../docs/web/popuplarge.webp" alt="" width="940" height="640">
+      <div class="side">
+        <span class="tag new">Popups</span>
+        <h2>A large popup</h2>
+        <p>Between normal and full screen: about 85% of the page, with the dashboard still in sight around it.</p>
+        <ul class="more">
+          <li><b>Live video is easier to find:</b> the choice comes right after the picture, and the list says which cameras can play it.</li>
+          <li><b>Your Flows keep working</b> as they are.</li>
+          <li><b>Fixed:</b> live video also shows when the camera has no snapshot yet.</li>
+        </ul>
+        <div class="fcs">
+          <div class="fc"><div class="icon" style="background:#2A1958"><svg viewBox="0 0 64 64"><g fill="none" stroke="#FFFFFF" stroke-width="4"><rect x="11.5" y="11.5" width="17" height="17" rx="5"/><rect x="11.5" y="35.5" width="17" height="17" rx="5"/><rect x="35.5" y="35.5" width="17" height="17" rx="5"/></g><path d="M44 11Q44 20 53 20Q44 20 44 29Q44 20 35 20Q44 20 44 11Z" fill="#FFFFFF"/></svg></div><div><div class="owner">Widgetkeeper</div><div class="text">Show <span class="arg">Someone is at the front door</span> on <span class="arg">Everywhere</span> for <span class="arg">30</span> <span class="arg">seconds</span>, picture: <span class="arg">Hallway</span>, camera: <span class="arg">live video</span>, sound: <span class="arg">doorbell</span>, size: <span class="arg">large</span></div></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="columns">
+    <div class="column">
+      <section class="feat">
+        <span class="tag">Widget Builder</span>
+        <h2>What a press shows</h2>
+        <p>See at once that your tap was registered. It clears by itself after a second.</p>
+        <div class="live" id="w-press"></div>
+        <ul class="more">
+          <li><b>Red</b> if it failed, <b>orange</b> if Homey didn't answer.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="column">
+      <section class="feat">
+        <span class="tag">Widget Builder</span>
+        <h2>Your own icons</h2>
+        <p>Pick an SVG, PNG or JPG file wherever the Widget Builder has an icon.</p>
+        <div class="live" id="w-icons"></div>
+        <ul class="more">
+          <li><b>In its own colours,</b> or its shape in the component's, as the built-in icons.</li>
+          <li><b>In a rule too,</b> so the icon or its colour changes with a value.</li>
+          <li><b>A black SVG</b> shows on a dark dashboard by itself.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="column">
+      <section class="feat">
+        <span class="tag">Cameras</span>
+        <h2>A still from live view</h2>
+        <p>For a camera that seldom renews its picture: the last live frame stays, with its time, until there's a new one.</p>
+        <div id="w-camera"></div>
+      </section>
+    </div>
+    <div class="column">
+      <section class="feat">
+        <span class="tag">And also</span>
+        <ul class="more" style="margin-top:4px">
+          <li><b>After a sleep,</b> a wall tablet shows every change again from the first tap.</li>
+          <li><b>No more jumping:</b> widgets come up in their places while a dashboard opens.</li>
+          <li><b>Show everything at once,</b> if you'd rather see the whole dashboard when it's ready.</li>
+          <li><b>One tap, done once,</b> also over a poor connection.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (async function () {
+      const el = id => document.getElementById(id);
+      const place = (x, y, w, h = 4) => ({ x, y, w, h });
+      const part = (id, at, extra) => ({ id, kind: 'button', name: '', at, color: null, icon: null, style: 'tile', rules: [], press: 'tap', actions: [], ...extra });
+      const show = (id, parts) => {
+        const state = mockCustomState('living');
+        Object.assign(state.design, { id: `d-${id}`, parts });
+        createCustomWidget(el(id), {}).setState(state);
+      };
+      const looks = [['light', 'Light up', 'purple', 'moon'], ['bar', 'Bar', 'blue', 'tv'], ['ring', 'Outline', 'green', 'leave']];
+      show('w-press', looks.map(([look, name, color, icon], i) => part(look, place(0, i * 4, 12), { name, color, icon, pressed: look })));
+      // Each look as a press puts it there (widget.js' `pressFx()`), held still by the style above.
+      [...el('w-press').querySelectorAll('.wb-k-button')].forEach((node, i) => {
+        node.append(Object.assign(document.createElement('i'), { className: `wb-press wb-press-${looks[i][0]}` }));
+      });
+
+      // A made-up icon file of the user's own, as the builder keeps it: a small PNG.
+      const png = async (svg) => {
+        const img = new Image();
+        img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        await new Promise((done, fail) => { img.onload = done; img.onerror = fail; });
+        const canvas = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
+        canvas.getContext('2d').drawImage(img, 0, 0, 96, 96);
+        return canvas.toDataURL('image/png');
+      };
+      const cat = (body, eyes) => `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><path fill="${body}" fill-rule="evenodd" d="M4 3l4.2 3.1a10 10 0 0 1 7.6 0L20 3v10.5a8 8 0 0 1-16 0zM8.8 11a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm6.4 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM12 15.6l-1.4 1.5h2.8z"/>${eyes ? `<circle cx="8.8" cy="12.3" r="1.5" fill="${eyes}"/><circle cx="15.2" cy="12.3" r="1.5" fill="${eyes}"/><path d="M10.4 15.4h3.2L12 17.2z" fill="#F2A0B5"/>` : ''}</svg>`;
+      const black = await png(cat('#000000'));
+      const own = await png(cat('#E8954A', '#2E7D4F'));
+      const icon = (id, x, extra) => part(id, place(x, 0, 4, 5), { kind: 'icon', grow: true, ...extra });
+      show('w-icons', [
+        icon('c1', 0, { icon: own }),
+        icon('c2', 4, { icon: black, iconTint: true, color: 'blue' }),
+        icon('c3', 8, { icon: black, iconTint: true, color: 'red' }),
+      ]);
+
+      const cam = (id, name) => ({ id, name, icon: null, image: { id: `img-${id}`, url: `cameras/${id}.webp`, lastUpdated: 0 }, video: `vid-${id}` });
+      const cams = createCamerasWidget(el('w-camera'), { layout: 'top' });
+      cams.setState([cam('garden', 'Terrace')]);
+      cams.refresh();
+      // The time a kept frame shows once it's old (here the picture's own), put on after the widget has loaded it.
+      const badge = el('w-camera').querySelector('.cw-badge');
+      const stamp = () => { badge.textContent = '18:39'; badge.style.display = ''; };
+      el('w-camera').querySelector('img').addEventListener('load', () => setTimeout(stamp, 50));
+      setTimeout(stamp, 500);
+      // The page's size and the panels' heights, for the render script, once the pictures and fonts are there.
+      Promise.all([document.fonts.ready, ...[...document.querySelectorAll('img[src^="../docs"]')].map(img => img.complete || new Promise((done) => { img.onload = img.onerror = done; }))]).then(() => setTimeout(() => {
+        const r = document.body.getBoundingClientRect();
+        document.body.dataset.width = String(Math.ceil(r.width));
+        document.body.dataset.height = String(Math.ceil(r.height));
+        document.body.dataset.columns = [...document.querySelectorAll('.feat')].map(c => Math.round(c.getBoundingClientRect().height)).join(',');
+      }, 800));
+    })();
+  </script>
+</body>
+</html>
