@@ -1616,6 +1616,8 @@
     "builderNoIcon": "Intet ikon",
     "builderChange": "Skift",
     "builderIconHint": "Uden ikon viser en enhedsværdi sit eget.",
+    "builderIconTint": "Brug komponentens farve",
+    "builderIconTintHint": "Til et ensfarvet billede med gennemsigtig baggrund. Slået fra beholder det sine egne farver.",
     "builderIconGrow": "Tilpas til feltet",
     "builderDeviceIcon": "Enhedens eget ikon",
     "builderDeviceIconHint": "Som i Homey-appen i stedet for værdiens ikon. Et valgt ikon går forud.",

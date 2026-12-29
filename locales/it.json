@@ -1616,6 +1616,8 @@
     "builderNoIcon": "Nessuna icona",
     "builderChange": "Cambia",
     "builderIconHint": "Senza icona, un valore del dispositivo mostra la propria.",
+    "builderIconTint": "Usa il colore del componente",
+    "builderIconTintHint": "Per un'immagine a un solo colore su sfondo trasparente. Se disattivato, mantiene i propri colori.",
     "builderIconGrow": "Adatta al riquadro",
     "builderDeviceIcon": "L’icona del dispositivo",
     "builderDeviceIconHint": "Come nell’app Homey, al posto dell’icona del valore. Un’icona scelta ha la precedenza.",

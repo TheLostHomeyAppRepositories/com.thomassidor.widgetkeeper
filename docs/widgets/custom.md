@@ -150,7 +150,7 @@ The app's other widgets have no ready-made.
 |---|---|
 | **Container** | A tile, a pill or a plain background with components in it. Place them on a **Grid**, **Free**, or on up to six **Pages** switched with tabs, dots or a widget state. It can fill up with a percentage |
 | **Text** | Words and live values, see [below](#values-in-a-text) |
-| **Icon** | An icon you pick, the device's own, or one that follows a value, such as a lock open or closed |
+| **Icon** | An icon you pick, a [picture of your own](#your-own-icons), the device's own, or one that follows a value, such as a lock open or closed |
 | **Rectangle**, **Circle**, **Line** | Shapes in a colour or a gradient |
 | **Image** | A picture from the web or from a device: a camera's snapshot or album art |
 | **HTML** | Your own HTML and CSS, see [below](#html) |
@@ -224,6 +224,12 @@ A **rule** colours or hides a component, or swaps its icon, when a value is abov
 - **Try a value**, at the bottom of the tab, shows the design as if a value were different. Nothing is sent or saved.
 
 **Colour by value** (Style) blends a colour along a range instead: blue at 15 °C to red at 30 °C, for example. It works on shapes, texts, icons, bars and arcs. A rule's colour still wins.
+
+### Your own icons
+
+Wherever you pick an icon, in **Style** or in a rule, **Your own picture** takes an SVG, PNG or JPG file. It's made small and saved with the design, so 64 × 64 pixels is plenty.
+
+**Use the component's colour** draws the picture in the component's colour, so rules can colour it too. It turns on by itself for a picture in one colour on a transparent background, such as a black SVG icon. Turn it off to keep the picture's own colours.
 
 ## Buttons and taps
 

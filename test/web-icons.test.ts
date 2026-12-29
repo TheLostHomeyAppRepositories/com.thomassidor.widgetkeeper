@@ -22,7 +22,7 @@ const flush = () => new Promise(resolve => setTimeout(resolve));
 
 function mount(opts: { front?: any; icons?: () => Promise<any> } = {}) {
   document.head.innerHTML = '<link rel="icon" href="data:image/svg+xml,default">';
-  (window as any).WidgetkeeperKit = { icons: { home: { d: 'M1 1' }, play: { d: 'M2 2', fill: true } } };
+  (window as any).WidgetkeeperKit = { setMask: vi.fn(), icons: { home: { d: 'M1 1' }, play: { d: 'M2 2', fill: true } } };
   let part: ((wd: any) => void) | null = null;
   (window as any).WidgetkeeperWeb = { part: (_: string, fn: (wd: any) => void) => { part = fn; } };
   runFile('settings/dashboard-icons.js');
@@ -98,6 +98,54 @@ describe('the icon picker', () => {
   });
 });
 
+describe('a picture of the user\'s own', () => {
+  /** Uploads a file whose canvas holds these pixels, a browser's drawing being out of happy-dom's reach. */
+  async function upload(pixels: number[][], { broken = false } = {}) {
+    vi.stubGlobal('Image', class { src = ''; naturalWidth = 64; naturalHeight = 64; async decode() { if (broken) throw new Error('EncodingError'); } });
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
+    const data = new Uint8ClampedArray(64 * 64 * 4);
+    for (let i = 0; i < 64 * 64; i++) data.set(pixels[i % pixels.length], i * 4);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn(), getImageData: () => ({ data }) } as any);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(PICTURE);
+    const picked = vi.fn();
+    mount().pickIcon({ value: null, noneLabel: 'None', picked });
+    const file = document.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(file, 'files', { value: [new File(['x'], 'icon.png')] });
+    file.dispatchEvent(new Event('change'));
+    await flush();
+    await flush();
+    return { picked, dialog: document.querySelector('dialog') as any, status: document.querySelector('[role="status"]') as HTMLElement };
+  }
+  const CLEAR = [0, 0, 0, 0];
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it('is handed back with whether it is one colour on a transparent background', async () => {
+    expect((await upload([CLEAR, [10, 10, 10, 255], [90, 90, 90, 100]])).picked).toHaveBeenCalledWith(PICTURE, { mono: true }); // a soft edge's colour doesn't count
+    document.body.innerHTML = '';
+    expect((await upload([CLEAR, [10, 10, 10, 255], [220, 10, 10, 255]])).picked).toHaveBeenCalledWith(PICTURE, { mono: false });
+    document.body.innerHTML = '';
+    expect((await upload([[10, 10, 10, 255]])).picked).toHaveBeenCalledWith(PICTURE, { mono: false }); // a JPG: no background to see through
+  });
+
+  it('keeps the dialog open and says so when it can\'t be read or comes out empty', async () => {
+    for (const [pixels, o] of [[[[1, 1, 1, 255]], { broken: true }], [[CLEAR], {}]] as [number[][], any][]) {
+      document.body.innerHTML = '';
+      const { picked, dialog, status } = await upload(pixels, o);
+      expect(picked).not.toHaveBeenCalled();
+      expect(dialog.open).toBe(true);
+      expect(status.hidden).toBe(false);
+      expect(status.textContent).toBe('iconBad');
+    }
+  });
+
+  it('is drawn in the text\'s colour with `tint`', () => {
+    const node = mount().iconNode(PICTURE, { tint: true });
+    expect(node.querySelector('img')).toBeNull();
+    expect(node.classList.contains('tint')).toBe(true);
+  });
+});
+
 describe('the Header settings', () => {
   it('saves the name with the icon that\'s there, and an emptied name and icon as nothing', () => {
     const wd = mount({ front: { widgets: true, sections: [], brand: { icon: 'home' } } });
@@ -137,7 +185,7 @@ describe('the page around them', () => {
 
   it('keeps pictures to the size the app takes', () => {
     const page = readFileSync('settings/dashboard-icons.js', 'utf8');
-    const service = readFileSync('lib/WebDashboardService.ts', 'utf8');
+    const service = readFileSync('lib/iconPicture.ts', 'utf8');
     expect(page.match(/MAX_PICTURE = (\d+)/)![1]).toBe(service.match(/MAX_ICON_PICTURE = (\d+)/)![1]);
   });
 });

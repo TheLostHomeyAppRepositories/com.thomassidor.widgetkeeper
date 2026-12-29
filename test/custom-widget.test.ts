@@ -869,6 +869,31 @@ describe('parts turned off, taps on any component, icons from values and rules, 
     expect(at('v').querySelector('.wb-icon')!.innerHTML).toBe(lockSvg);
   });
 
+  it("draws a picture of the user's own as an icon, in its own colours or in the component's", () => {
+    const PICTURE = 'data:image/webp;base64,AAAA';
+    const s = state([
+      part('own', 'icon', { icon: PICTURE }),
+      part('tinted', 'icon', { icon: PICTURE, iconTint: true }),
+      part('btn', 'button', { icon: PICTURE }),
+      part('v', 'switch', { slot: 'a:locked', icon: 'lock', rules: [{ op: 'is', value: 'off', look: 'red', icon: PICTURE, iconTint: true }] }),
+    ], [bool('a:locked', true)]);
+    const { w, at } = widget(s);
+    const icon = (id: string) => at(id).querySelector<HTMLElement>('.wb-icon')!;
+    for (const id of ['own', 'btn']) {
+      expect(icon(id).querySelector('img')!.getAttribute('src')).toBe(PICTURE);
+      expect(icon(id).hidden).toBe(false);
+    }
+    expect(icon('tinted').querySelector('img')).toBeNull();
+    expect(icon('tinted').style.getPropertyValue('--wb-mask')).toBe(`url("${PICTURE}")`);
+    expect(icon('tinted').hidden).toBe(false);
+    expect(icon('v').querySelector('svg')).toBeTruthy();
+    w.pushValue({ deviceId: 'a', capabilityId: 'locked', value: false });
+    expect(icon('v').classList.contains('wb-picture')).toBe(true);
+    w.pushValue({ deviceId: 'a', capabilityId: 'locked', value: true });
+    expect(icon('v').classList.contains('wb-picture')).toBe(false);
+    expect(icon('v').querySelector('svg')).toBeTruthy();
+  });
+
   it('draws a big, bold text', () => {
     const { at } = widget(state([part('t', 'text', { text: '21°', size: 'display', weight: 'bold' })]));
     expect([at('t').classList.contains('wb-size-display'), at('t').classList.contains('wb-weight-bold')]).toEqual([true, true]);

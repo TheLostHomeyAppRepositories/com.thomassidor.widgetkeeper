@@ -186,6 +186,7 @@
     let tint = false;
     let hidden = false;
     let icon = null;
+    let iconTint = false;
     for (const r of part.rules || []) {
       // A rule that names another value (`of`) checks that one.
       const e = r.of ? entryOf(r.of) : own;
@@ -193,9 +194,10 @@
       if (r.look === 'hide') hidden = true;
       else if (r.look !== 'same') { color = r.look; tint = true; } // `same`: only its icon changes
       icon = r.icon || null;
+      iconTint = !!r.iconTint;
       break;
     }
-    return { color, tint, hidden, icon };
+    return { color, tint, hidden, icon, iconTint };
   }
 
   /** A part's background: its `style`, or as kept before it had one (`tile: false`; text and icons none). */
@@ -311,6 +313,9 @@
    * Repeater's or linked copy (`<repeater>/<id>`, the same for every device) its device too.
    */
   const uid = p => (p.id.includes('/') ? `${p.id}#${p.device || ''}` : p.id);
+
+  /** An icon that's a picture of the user's own, as the builder's page made it (`isIconPicture()` in lib/iconPicture.ts). */
+  const isPicture = id => typeof id === 'string' && id.startsWith('data:image/');
 
   function icon(id, cls) {
     const ic = id && K.icons[id];
@@ -1088,7 +1093,7 @@
         node.classList.toggle('wb-colored', look.tint);
         node.classList.toggle('wb-has-color', !!(look.color || scaled));
         // A rule's icon, under a Flow's.
-        const shownFlow = look.icon && !(flow && flow.icon) ? { ...(flow || {}), icon: look.icon } : flow;
+        const shownFlow = look.icon && !(flow && flow.icon) ? { ...(flow || {}), icon: look.icon, iconTint: look.iconTint } : flow;
         updatePart(c || {}, shownFlow, look);
         K.markOffline(node, c && (c.offline || c.missing), c && (c.offline || c.missing) ? t('unavailable') : undefined);
       } };
@@ -1137,21 +1142,30 @@
       }
     }
 
-    /** An icon slot: the part's icon (or a Flow's), else the capability's glyph. */
+    /**
+     * An icon slot: the part's icon (or a Flow's), else the capability's glyph. A picture of the user's own (a data URL)
+     * shows as it is, or with `iconTint` as its shape in the icon's colour.
+     */
     function iconSlot(parent) {
       const box = el('span', { class: 'wb-icon', 'aria-hidden': 'true' }, parent);
       let shown = null;
       return (part, c, flow) => {
-        const id = (flow && flow.icon) || part.icon;
+        const from = flow && flow.icon ? flow : part;
+        const id = from.icon;
+        const picture = isPicture(id);
         // Its device's own icon (`deviceIcon`), where the app sent one: under a picked, rule's or Flow's icon, over the glyph.
         const own = !id && part.deviceIcon && part.slot ? deviceIconOf(part.slot) : null;
-        const key = id ? `i:${id}` : own ? `d:${own}` : c && c.cap && part.slot ? `g:${part.slot}:${c.value === true}` : '';
+        const key = id ? `i:${from.iconTint ? 1 : 0}:${id}` : own ? `d:${own}` : c && c.cap && part.slot ? `g:${part.slot}:${c.value === true}` : '';
         if (key === shown) return;
         shown = key;
         box.textContent = '';
-        box.classList.remove('wb-glyph');
+        box.classList.remove('wb-glyph', 'wb-picture');
         box.style.removeProperty('--wb-mask');
-        if (id && K.icons[id]) box.appendChild(icon(id, 'wb-svg'));
+        if (picture && from.iconTint) {
+          box.classList.add('wb-glyph', 'wb-picture');
+          K.setMask(box, id, '--wb-mask');
+        } else if (picture) el('img', { src: id, alt: '', draggable: 'false' }, box);
+        else if (id && K.icons[id]) box.appendChild(icon(id, 'wb-svg'));
         else if (own) {
           box.classList.add('wb-glyph');
           K.setMask(box, own, '--wb-mask');

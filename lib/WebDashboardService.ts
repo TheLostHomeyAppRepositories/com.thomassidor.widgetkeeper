@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { isIconPicture } from './iconPicture.js';
 import type Homey from 'homey';
 import { repeatKeys, type default as TileNameService } from './TileNameService.js';
 import { listAppLogs, logSlot } from './appLogs.js';
@@ -129,15 +130,11 @@ type WebSection = { id: string, name: string };
 type WebBrand = { name?: string, icon?: string };
 export type WebFront = { widgets: boolean, sections: WebSection[], brand?: WebBrand };
 
-/** An uploaded icon as the page makes it (never an SVG, which could hold a script), and its longest length. */
-const ICON_PICTURE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
-export const MAX_ICON_PICTURE = 16000;
-
 /** An icon as kept (a dashboard's or the web dashboards' own): one of the icon settings' ids or an uploaded picture, else null. */
 function iconOf(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (Object.prototype.hasOwnProperty.call(FLOW_ICON_IMAGES, value)) return value;
-  return value.length <= MAX_ICON_PICTURE && ICON_PICTURE.test(value) ? value : null;
+  return isIconPicture(value) ? value : null;
 }
 
 /**

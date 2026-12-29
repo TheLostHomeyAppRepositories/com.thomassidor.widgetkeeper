@@ -531,6 +531,8 @@
     builderNoIcon: "No icon",
     builderChange: "Change",
     builderIconHint: "Without an icon, a device value shows its own.",
+    builderIconTint: "Use the component's colour",
+    builderIconTintHint: "For a picture in one colour on a transparent background. Off, it keeps its own colours.",
     builderIconGrow: "Size to fit the box",
     builderDeviceIcon: "The device’s own icon",
     builderDeviceIconHint: "As in the Homey app, instead of the value’s icon. A picked icon still wins.",

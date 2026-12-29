@@ -1616,6 +1616,8 @@
     "builderNoIcon": "Geen pictogram",
     "builderChange": "Wijzigen",
     "builderIconHint": "Zonder pictogram toont een apparaatwaarde haar eigen pictogram.",
+    "builderIconTint": "Kleur van het component gebruiken",
+    "builderIconTintHint": "Voor een afbeelding in één kleur op een transparante achtergrond. Uit: de eigen kleuren blijven.",
     "builderIconGrow": "Passend in het vak",
     "builderDeviceIcon": "Het eigen pictogram van het apparaat",
     "builderDeviceIconHint": "Zoals in de Homey-app, in plaats van het pictogram van de waarde. Een gekozen pictogram gaat voor.",

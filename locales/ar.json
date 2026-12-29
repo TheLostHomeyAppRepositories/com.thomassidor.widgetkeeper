@@ -1616,6 +1616,8 @@
     "builderNoIcon": "بلا أيقونة",
     "builderChange": "تغيير",
     "builderIconHint": "بدون أيقونة، تعرض قيمة الجهاز أيقونتها.",
+    "builderIconTint": "استخدام لون المكوّن",
+    "builderIconTintHint": "لصورة بلون واحد على خلفية شفافة. عند إيقافه تحتفظ بألوانها الأصلية.",
     "builderIconGrow": "بحجم المربع",
     "builderDeviceIcon": "أيقونة الجهاز نفسه",
     "builderDeviceIconHint": "كما في تطبيق Homey بدلًا من أيقونة القيمة. الأيقونة المختارة لها الأولوية.",
