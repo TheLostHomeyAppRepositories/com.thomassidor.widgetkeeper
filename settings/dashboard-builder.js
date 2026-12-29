@@ -117,6 +117,7 @@
     const VALUELESS_KINDS = ['shape', 'text', 'icon', 'button', 'container', 'image', 'html'];
     /** The kinds another component may read (a `{part}` source): lib/customDesigns.ts' SOURCE_KINDS. */
     const SOURCE_KINDS = ['calc', 'state', 'repeat'];
+    const PRESSED_LOOKS = ['light', 'bar', 'ring'];
     const ACTION_KINDS = ['set', 'variable', 'flow', 'dashboard', 'url', 'state', 'input'];
     const MAX_ACTIONS = 6;
     const MAX_PAGES = 6;
@@ -3800,6 +3801,7 @@
       };
       if (kind === 'text') { p.text = t('builderTextDefault'); p.size = 'default'; p.align = 'left'; }
       if (kind === 'container') { p.mode = 'grid'; p.background = { kind: 'none' }; p.parts = []; }
+      if (kind === 'button') p.pressed = 'light'; // a new one; those from before 1.7.0 show nothing until it's picked (the user)
       if (kind === 'choice') p.choices = [];
       if (kind === 'stepper') p.step = 0.5;
       if (kind === 'sparkline') p.span = '24h';
@@ -4759,9 +4761,19 @@
       actionRows(body, p, true);
     }
 
+    /** What a press shows at once (`pressed`), for a second and whatever Homey says; picked, it plays in the preview. */
+    function pressedRow(p) {
+      const looks = [['', t('builderPressed_none')], ...PRESSED_LOOKS.map(k => [k, t(`builderPressed_${k}`)])];
+      return row(t('builderPressed'), selectOf(looks, p.pressed || '', (v) => {
+        change(() => { if (v) p.pressed = v; else delete p.pressed; }, { preview: false });
+        if (b.widget && b.widget.playPressed) b.widget.playPressed(p.id);
+      }), t('builderPressedHint'));
+    }
+
     /** A button's actions, in order, and how it's pressed (`tap`: a component's, its press only once it has some). */
     function actionRows(body, p, tap = false) {
       if (!tap || (p.actions || []).length) body.append(row(t('builderPress'), segs([['tap', t('builderPress_tap')], ['confirm', t('builderPress_confirm')], ['long', t('builderPress_long')]], p.press || 'tap', v => change(() => { p.press = v; }, { preview: false }))));
+      if (!tap || (p.actions || []).length) body.append(pressedRow(p));
       if (!tap) body.append(el('h4', 'wdb-h4', t('builderActions')));
       const actions = p.actions || [];
       const states = everyPart().filter(x => x.kind === 'state');

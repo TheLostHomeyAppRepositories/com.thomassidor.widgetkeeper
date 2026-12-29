@@ -753,6 +753,13 @@ describe('readDesign: widget states, pages, actions, images, rings and repeaters
     expect(designVariables(d)).toEqual(['v1']);
   });
 
+  it("keeps what a press shows on a button and a tapped component only", () => {
+    const actions = [{ do: 'flow', flowId: 'flow:f' }];
+    const pressed = (kind: string, o: Record<string, unknown>) => readPart(part('x', kind, o))!.pressed;
+    expect([pressed('button', { pressed: 'bar' }), pressed('shape', { pressed: 'light', actions }), pressed('button', {})]).toEqual(['bar', 'light', undefined]);
+    expect([pressed('button', { pressed: 'blink' }), pressed('shape', { pressed: 'light' }), pressed('switch', { slot: 'a:onoff', pressed: 'light' })]).toEqual([undefined, undefined, undefined]);
+  });
+
   it("keeps a button's web address only from http(s), in this window only when asked", () => {
     const d = readDesign({ parts: [part('b', 'button', { actions: [
       { do: 'url', url: ' https://dash.example.test/main ', same: true }, { do: 'url', url: 'http://192.168.1.5/' },

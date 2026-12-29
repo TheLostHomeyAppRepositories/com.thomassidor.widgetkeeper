@@ -314,7 +314,7 @@
         const artist = capOf('speaker_artist');
         const next = capOf('speaker_next');
         const volume = capOf('volume_set');
-        const round = (o, x, color) => base('button', at(x, 60, 14, 40), { name: '', style: 'none', hide: ['name'], color, press: 'tap', ...o });
+        const round = (o, x, color) => base('button', at(x, 60, 14, 40), { name: '', style: 'none', hide: ['name'], color, press: 'tap', pressed: 'light', ...o });
         return {
           kids: [
             base('image', at(0, 0, 19, 55), { image: { kind: 'device', device: dev ? dev.id : '' }, fit: 'cover', refresh: 1, style: 'tile' }),
@@ -534,7 +534,7 @@
         };
       }
       // Flow Buttons' row: the Flow's round button and its name.
-      case 'flows': return { box: { style: 'none' }, kids: [base('button', at(0, 0, 100, 100), { style: 'tile', ...(ctx.flow ? { flowId: ctx.flow.id } : {}), press: 'tap' })] };
+      case 'flows': return { box: { style: 'none' }, kids: [base('button', at(0, 0, 100, 100), { style: 'tile', ...(ctx.flow ? { flowId: ctx.flow.id } : {}), press: 'tap', pressed: 'light' })] };
       // Flow Tiles' tile: Device Values' tile a Flow writes, through a Flow input of its own.
       case 'flowtiles': return { kids: tileParts('flowvalue', ctx.input || '', '', ctx.partId, ctx.inputName || ctx.name).map(p => (p.kind === 'icon' ? { ...p, color: 'grey' } : p)) };
       // Variables' row.

@@ -267,8 +267,8 @@ export function testDesigns({ devices, variables, flows }) {
         text('p2', at(0, 0, 12, 12), 'Page 2 · set it to 1, 2 or 3 from a Flow', { page: 1, size: 'default', textColor: 'teal' }),
         text('p3', at(0, 0, 12, 12), 'Page 3 · or a page\'s name', { page: 2, size: 'default', textColor: 'pink' }),
       ] }),
-    part('tog', 'button', at(0, 6, 2), { name: 'Toggle alert', icon: 'bell', color: 'red', actions: [{ do: 'input', input: 'test-alert', value: 'toggle' }] }),
-    part('pick', 'button', at(2, 6, 2), { name: 'Purple tint', icon: 'paintbrush', color: 'purple', actions: [
+    part('tog', 'button', at(0, 6, 2), { name: 'Toggle alert (a press lights up)', icon: 'bell', color: 'red', pressed: 'light', actions: [{ do: 'input', input: 'test-alert', value: 'toggle' }] }),
+    part('pick', 'button', at(2, 6, 2), { name: 'Purple tint (a bar)', icon: 'paintbrush', color: 'purple', pressed: 'bar', actions: [
       { do: 'input', input: 'test-tint', value: 'purple' }, { do: 'input', input: 'test-icon', value: 'heart' }, { do: 'input', input: 'test-msg', value: 'Set by a button' }] }),
     part('each', 'each', at(0, 7, 4, 2), { ready: 'test-ready-note', capability: 'measure_temperature', limit: 4, columns: 2 }),
   ];
@@ -289,7 +289,7 @@ export function testDesigns({ devices, variables, flows }) {
       part('vr', 'variable', at(2, 6, 2), { variable: vBool.id, name: 'Read only', readOnly: true, color: 'green' })] : []),
     part('thr', 'stepper', at(0, 7, 4), { slot: slot(thermostat, 'target_temperature'), name: 'Thermostat · 0.5 steps', step: 0.5, min: 16, max: 24, color: 'orange' }),
     part('vol', 'slider', at(0, 8, 4), { slot: slot(speaker, 'volume_set'), color: 'blue', step: 0.05 }),
-    part('chain', 'button', at(0, 9, 2), { name: 'Hold: state, variable, Flow', icon: 'rocket', color: 'indigo', press: 'long', actions: [
+    part('chain', 'button', at(0, 9, 2), { name: 'Hold: state, variable, Flow', icon: 'rocket', color: 'indigo', press: 'long', pressed: 'ring', actions: [
       { do: 'state', part: 'guest', value: 'toggle' }, { do: 'state', part: 'scene', value: 'c' },
       ...(vBool ? [{ do: 'variable', variable: vBool.id, value: 'toggle' }] : []),
       ...(safeFlow ? [{ do: 'flow', flowId: safeFlow.id }] : [])] }),
@@ -358,7 +358,7 @@ export function testDesigns({ devices, variables, flows }) {
     part('div', 'calc', at(0, 0), { name: 'Zero', op: 'formula', formula: 'a / 0', inputs: [{ slot: T }] }),
     text('calc', at(0, 1, 4), 'Bad formula {1} · ÷0 {2} · past the end {7}', { refs: [{ part: 'bad' }, { part: 'div' }] }),
     part('mv', 'variable', at(0, 2, 2), { variable: 'missing-variable-0000', name: 'Deleted variable' }),
-    part('mf', 'button', at(2, 2, 2), { name: 'Deleted Flow', flowId: 'flow:missing-flow-0000' }),
+    part('mf', 'button', at(2, 2, 2), { name: 'Deleted Flow', pressed: 'light', flowId: 'flow:missing-flow-0000' }),
     part('ms', 'switch', at(0, 3, 2), { slot: 'missing-device-0000:onoff', name: 'Gone switch' }),
     part('er', 'ring', at(2, 3, 1), { name: 'No rings', rings: [] }),
     part('ec', 'chart', at(3, 3, 1), { name: 'No series', series: [] }),

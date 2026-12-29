@@ -240,7 +240,20 @@ A Button does one or more actions, in order. So can a text, a shape, a picture o
 - Open a web dashboard or a web address
 - Set a widget state or a [Flow input](#flow-inputs)
 
-**Press** makes it ask for a second tap, or to be held. Starting a Flow or setting a variable needs the [API key](../../README.md#api-key).
+**Press** makes it ask for a second tap, or to be held.
+
+**What a press shows** lets you see at once that your tap was registered, on a wall tablet for example. It starts as you tap and is gone after a second, whether or not Homey has answered, so it says nothing about the device's state.
+
+| | |
+|---|---|
+| **Light up** | The whole component in its colour, fading out. A new button has this |
+| **Bar** | A bar along the bottom that runs out |
+| **Outline** | A line around it that fades out |
+| **Nothing** | As buttons made before version 1.7.0 |
+
+If the command fails, it turns red instead, or orange when Homey didn't answer and it may have been carried out all the same.
+
+Starting a Flow or setting a variable needs the [API key](../../README.md#api-key).
 
 ## Flow inputs
 

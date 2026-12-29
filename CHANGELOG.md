@@ -21,6 +21,11 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 - **Live video** was easy to miss: the choice between images and live video now comes right after the picture, and the picture list says which cameras can play it.
 - **Fixed:** at the normal size, live video stayed invisible when the camera had no snapshot, or until its first one arrived.
 
+### Widget Builder: see that a tap was registered
+- **What a press shows:** a button, or any component with an action under *When tapped*, can light up, show a bar that runs out or an outline for a second. It starts as you tap, without waiting for Homey or the device, and clears by itself (a user's request).
+- If the command fails it turns red, or orange when Homey didn't answer.
+- New buttons light up. The ones you have look as before until you pick something in their settings.
+
 ### Widget Builder: your own icons
 - **Fixed:** picking *Your own picture* as an icon closed the window and added nothing. An SVG, PNG or JPG file now works, on a component and in a rule (reported by Matthias_Konenberg).
 - A picture in one colour on a transparent background, such as a black SVG icon, takes the component's colour, as the built-in icons do. Turn off *Use the component's colour* to keep its own.

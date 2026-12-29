@@ -330,6 +330,22 @@ describe("the Widget Builder's page: editing (1.6.1's review)", () => {
     expect(sample).toHaveBeenCalled();
   });
 
+  it('lights a new button up when pressed, and leaves one from before 1.7.0 until a look is picked', async () => {
+    await open([D('a', 'A', { parts: [text('old', { kind: 'button', name: 'Old', press: 'tap' })] })], '#/builder/a');
+    const look = () => [...document.querySelectorAll('.wdb-insp select')].find(s => s.textContent!.includes('Light up')) as HTMLSelectElement;
+    await pick('Old');
+    expect(look().value).toBe('');
+    look().value = 'bar';
+    look().dispatchEvent(new Event('change'));
+    await wait(700);
+    expect(stored('a').parts[0].pressed).toBe('bar');
+    click(button('Components'));
+    click([...document.querySelectorAll('.wdb-lib .wdb-comp')].find(n => n.textContent === 'button'));
+    await wait(700);
+    expect(look().value).toBe('light');
+    expect(stored('a').parts[1]).toMatchObject({ kind: 'button', pressed: 'light' });
+  });
+
   it("drags a library entry by touch only by its icon, so a swipe on the list scrolls", async () => {
     await open([D('a', 'A')], '#/builder/a');
     const entry = document.querySelector<HTMLElement>('.wdb-lib .wdb-comp')!;
