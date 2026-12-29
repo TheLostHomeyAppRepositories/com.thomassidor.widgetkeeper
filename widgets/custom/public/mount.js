@@ -4,7 +4,7 @@
  * alike; only opening a web dashboard differs.
  */
 window.mountCustomWidget = function (Homey, { root, frame }) {
-  const REFRESH_MS = 5 * 60e3; // keeps the app's device subscriptions alive and resyncs state
+  const REFRESH_MS = 5 * 60e3; // keeps the app's subscriptions (devices, variables) alive and resyncs state
   const MIN_HOMEY_HEIGHT = 16; // px: the least a Homey dashboard is told (the Spacer's lowest, known to work on iOS)
 
   const { wireFrame, onDeviceNames } = window.WidgetkeeperKit;
@@ -35,7 +35,8 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
 
   /** A route's `{ok: false, reason}` as a thrown error the widget can explain. */
   async function call(method, path, body) {
-    return window.WidgetkeeperKit.refused(await Homey.api(method, path, body));
+    // `own`: the widget's own device where `device` is a Repeater's copy's, as the app follows all the widget shows before a tap acts.
+    return window.WidgetkeeperKit.refused(await Homey.api(method, path, body.device !== (device || undefined) ? { ...body, own: device } : body));
   }
 
   /**

@@ -41,6 +41,7 @@ window.mountPopupsWidget = function (Homey, { root, frame }) {
     Homey.on('popups:close', (data) => { if (data && widget.opened(data.id)) load(); });
     load();
     setInterval(load, REFRESH_MS);
+    window.WidgetkeeperKit.onReadAgain(load); // the page slept, or its connection was lost
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && Date.now() - loadedAt > 2000) load();
     });

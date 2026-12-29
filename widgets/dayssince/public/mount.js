@@ -63,6 +63,7 @@ window.mountDaysSinceWidget = function (Homey, { root, frame }) {
   });
 
   setInterval(load, REFRESH_MS);
+  window.WidgetkeeperKit.onReadAgain(() => { if (loaded) load(); }); // the page slept, or its connection was lost
   load();
 };
 /** The classes index.html puts on its body. */

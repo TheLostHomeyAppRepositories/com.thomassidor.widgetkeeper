@@ -42,6 +42,10 @@ export const CUSTOM_CHOICE_CARD = 'custom_choice';
 
 const SAVE_MS = 2000;
 const HOUR = 3600e3;
+/** A design no widget has read for this long isn't followed any more, or soon won't be: a tap follows it again first. */
+const FOLLOWED_MS = 6 * 60e3;
+/** The longest a tap waits for that. */
+const FOLLOW_WAIT_MS = 1000;
 
 /** A Flow input's value, `at` when it was set (for its reset). */
 export type InputValue = { value: string | number | boolean, units?: string, at: number };
@@ -94,6 +98,8 @@ export default class CustomWidgetService {
   private inputList: Input[];
   private inputValues: Record<string, InputEntry>;
   private savedValues: DebouncedSetting;
+  /** When a design was last read for a widget, by `<design>\n<device>`; `going`: that read, while it follows it anew (`follow()`). */
+  private reads = new Map<string, { at: number, going: Promise<unknown> | null }>();
   /** Expires input values that go back after an hour or at midnight, so open widgets hear of it. */
   private resetTimer: NodeJS.Timeout | null = null;
 
@@ -448,7 +454,37 @@ export default class CustomWidgetService {
     const design = this.get(id);
     if (!design) return { missing: true as const, now: Date.now() };
     // A design that works with any device: the one picked where it's placed fills in its `@` values.
-    return this.stateOf(bindDevice(expandLinks(design, x => this.get(x)), device), device);
+    const state = this.stateOf(bindDevice(expandLinks(design, x => this.get(x)), device), device);
+    const key = `${id}\n${device ?? ''}`;
+    const read = { at: Date.now(), going: this.followed(key) ? null : state as Promise<unknown> | null };
+    this.reads.set(key, read);
+    state.then(() => { read.going = null; }, () => { if (this.reads.get(key) === read) this.reads.delete(key); });
+    return state;
+  }
+
+  private followed(key: string): boolean {
+    const read = this.reads.get(key);
+    return !!read && !read.going && Date.now() - read.at < FOLLOWED_MS;
+  }
+
+  /**
+   * Before a tap acts: follows everything the widget shows again, if it hasn't been read for a while. The values are let
+   * go 10 minutes after the last read, and a widget reads every 5, but not while its tablet sleeps: a tap then reached
+   * the app first, and what its Flow changed was never sent (a user's wall tablet, 2026-12-28). `device`: the widget's
+   * own. A tap waits for it at most a second, and goes on without.
+   */
+  async follow(designId: unknown, device?: unknown) {
+    const id = String(designId ?? '');
+    const dev = typeof device === 'string' && device ? device : undefined;
+    const key = `${id}\n${dev ?? ''}`;
+    if (!this.get(id) || this.followed(key)) return;
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([
+      // The widget's own read, just before the tap, may be on its way.
+      (this.reads.get(key)?.going ?? this.getState(id, dev)).catch((err) => { this.log('Widget Builder: following a design again failed:', err); }),
+      new Promise((resolve) => { timer = this.homey.setTimeout(resolve, FOLLOW_WAIT_MS); }),
+    ]);
+    this.homey.clearTimeout(timer);
   }
 
   /**

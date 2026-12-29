@@ -1,5 +1,6 @@
 import type { App } from 'homey';
 import type WidgetkeeperApp from './app.js';
+import OnceCalls from './lib/onceCalls.js';
 import { deviceNamesState, setDeviceNames } from './lib/deviceNames.js';
 import { scopesAllow, type KeyUse } from './lib/PersonalApiKey.js';
 import { setTimeFormat, timeFormatOf } from './lib/timeFormat.js';
@@ -59,6 +60,9 @@ function assertWebSession(app: WidgetkeeperApp, query: Record<string, string> | 
 function signedIn(app: WidgetkeeperApp, query: Record<string, string> | undefined) {
   return !app.webPassword.isSet || app.webPassword.check(query?.session) || !!app.webScreens?.checkSession(query?.session);
 }
+
+/** The web dashboards page's taps, each run once (`postWebCall`). */
+const webCalls = new OnceCalls();
 
 const api = {
   /**
@@ -531,12 +535,13 @@ const api = {
    * own `key` may do the same, so a weaker key can't borrow the stored one's permissions. Otherwise it answers
    * `{ok: false, reason}`, as those routes do without a usable key. Likewise a route that changes a device with the
    * app's own token (`DEVICE_WRITES`) runs only when the page's key may control devices; otherwise it throws, and the
-   * widget shows its own failure.
+   * widget shows its own failure. `once`: the request's id, for one that does something: it runs once, however often
+   * the browser sends it (`lib/onceCalls.ts`).
    */
   async postWebCall({ homey, query, body }: {
     homey: Homey,
     query?: Record<string, string>,
-    body: { type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown, key?: unknown },
+    body: { type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown, key?: unknown, once?: unknown },
   }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
@@ -545,7 +550,7 @@ const api = {
     const problem = use && await pageKeyProblem(app, body?.key, use);
     if (problem && use === 'devices') throw new Error(`This browser's API key may not change devices (${problem})`);
     if (problem) return { ok: false, reason: problem };
-    return callWidgetRoute(homey, WEB_APIS, type, method, path, body?.query, body?.body);
+    return webCalls.run(body?.once, async () => callWidgetRoute(homey, WEB_APIS, type, method, path, body?.query, body?.body));
   },
 
   /**

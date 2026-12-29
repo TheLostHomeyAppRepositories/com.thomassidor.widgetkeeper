@@ -631,6 +631,37 @@ describe('wireRefresh()', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it('reads when the page slept without ever being hidden, by its next look or as a finger lands, with its retries anew', () => {
+    runFile('widgets/spacer/public/kit.js'); // under these timers, so its look runs on them
+    const kit = (window as any).WidgetkeeperKit;
+    const load = vi.fn();
+    const refresh = kit.wireRefresh(load, 300e3, { resume: false });
+    const other = vi.fn();
+    kit.onReadAgain(other);
+    vi.advanceTimersByTime(60e3);
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(load).not.toHaveBeenCalled(); // awake all along
+    for (let i = 0; i < 3; i++) { refresh.failed(); vi.advanceTimersByTime(30e3); }
+    load.mockClear();
+    vi.setSystemTime(Date.now() + 40 * 60e3);
+    window.dispatchEvent(new Event('pointerdown'));
+    expect([load.mock.calls.length, other.mock.calls.length]).toEqual([1, 1]);
+    refresh.failed();
+    vi.advanceTimersByTime(5e3);
+    expect(load).toHaveBeenCalledTimes(2);
+    vi.setSystemTime(Date.now() + 40 * 60e3);
+    vi.advanceTimersByTime(5e3);
+    expect([load.mock.calls.length, other.mock.calls.length]).toEqual([3, 2]);
+    vi.advanceTimersByTime(20e3);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('noAnswer() knows a request that may have arrived from one that was refused', () => {
+    const { noAnswer } = (window as any).WidgetkeeperKit;
+    expect(['No answer in 30 s', 'No answer: Failed to fetch'].map(m => noAnswer(new Error(m)))).toEqual([true, true]);
+    expect([new Error('Not a valid number'), null, undefined].map(noAnswer)).toEqual([false, false, false]);
+  });
+
   it('markOffline() dims a tile and marks it once, and takes it all back', () => {
     const tile = document.createElement('div');
     markOffline(tile, true, 'Unavailable');

@@ -47,6 +47,12 @@ window.mountClockWidget = function (Homey, { root, frame }) {
     if (Date.now() - loadedAt >= REFRESH_MS) load();
   });
 
+  // It slept without saying so, or its connection was lost.
+  window.WidgetkeeperKit.onReadAgain(() => {
+    widget.render();
+    if (Date.now() - loadedAt >= REFRESH_MS) load();
+  });
+
   // The app's time format (the settings page's): drawn again at once when it changes.
   wireTimeFormat(Homey, () => widget.render());
   // The app's temperature unit comes with the weather.

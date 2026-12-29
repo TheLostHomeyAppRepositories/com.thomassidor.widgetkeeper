@@ -10,6 +10,8 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const STEP_SEND_MS = 700; // a burst of − / + taps is sent once
   const HOPE_MS = 10e3; // a value just sent, shown until the device says so
+  const WAITING_MS = 5e3; // a press without an answer yet says so after this, and to another tap after
+  const WAITING_TAP_MS = 1500;
   // Safari before 16.2 has no color-mix() (issue #31): a colour scale takes its nearer stop there.
   const NO_COLOR_MIX = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('color', 'color-mix(in srgb, red, red)');
   /** A Text's sizes before they were Notes' (Normal is Small now, Heading Default; lib/customDesigns.ts' `OLD_SIZES`). */
@@ -26,6 +28,8 @@
     on: 'On',
     off: 'Off',
     setFailed: 'Could not change __name__.',
+    waiting: 'Still waiting for Homey.',
+    noAnswer: 'No answer from Homey. It may have been done all the same.',
     noReady: 'Pick a ready-made component for the repeater.',
     noKey: 'For this, add an API key in the app settings.',
     keyScope: 'The API key may not do this (Flows or Variables).',
@@ -535,6 +539,7 @@
       new MutationObserver(() => { for (const v of views) if (v.part.kind === 'html') v.update(); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     }
+    let aboutTap = false; // the message shown is about a tap (`tell()`)
     const msg = K.messageLine(() => {
       note.hidden = !msg.text;
       note.textContent = msg.text || '';
@@ -992,8 +997,18 @@
         if (before) hoped.set(uid(part), before); else hoped.delete(uid(part));
         update();
         K.shake(node);
-        msg.set(err && K.KEY_PROBLEMS.includes(err.reason) ? t(err.reason) : t('setFailed', { name: nameOf(part) }), true);
+        tell(whyNot(part, err));
       }
+    }
+    /** A message about a tap: it stays its time, also when a read comes in meanwhile (`setState()`). */
+    function tell(text) {
+      aboutTap = true;
+      msg.set(text, true);
+    }
+    /** Why a tap didn't work. Without an answer it may have, so that's what it says; it's never sent again by itself. */
+    function whyNot(part, err) {
+      if (err && K.KEY_PROBLEMS.includes(err.reason)) return t(err.reason);
+      return K.noAnswer(err) ? t('noAnswer') : t('setFailed', { name: nameOf(part) });
     }
     function nameOf(part) {
       if (part.name) return part.name;
@@ -1202,22 +1217,31 @@
         node.classList.toggle('confirm', what === 'tapAgain');
         redraw(node); // only this component says it
       };
+      let since = 0; // when the press under way began
       async function press() {
         if (run) { if (!opts.preview) run(); return; }
-        if (node.classList.contains('running')) return;
+        if (node.classList.contains('running')) {
+          // One at a time. A tablet's connection just after its sleep may keep it waiting, and a tap that does nothing says why.
+          if (Date.now() - since >= WAITING_TAP_MS) tell(t('waiting'));
+          return;
+        }
         if (opts.preview && !actions.some(a => a.do === 'state')) return;
         node.classList.add('running');
+        since = Date.now();
+        const slow = setTimeout(() => tell(t('waiting')), WAITING_MS);
         // Felt as it's pressed, not once the actions are done (Homey's vibration only works just after a touch).
         if (opts.onHaptic) opts.onHaptic();
         try {
           await runActions(part);
+          if (msg.text === t('waiting')) msg.set(null, false);
           node.classList.add('done');
           setTimeout(() => node.classList.remove('done'), 400);
         } catch (err) {
           console.error(err);
           K.shake(node);
-          msg.set(err && K.KEY_PROBLEMS.includes(err.reason) ? t(err.reason) : t('setFailed', { name: nameOf(part) }), true);
+          tell(whyNot(part, err));
         } finally {
+          clearTimeout(slow);
           node.classList.remove('running');
         }
       }
@@ -2486,7 +2510,7 @@
     }
 
     function setMessage(text, transient) {
-      if (transient) { msg.set(text, true); return; }
+      if (transient) { aboutTap = false; msg.set(text, true); return; }
       message = text;
       msg.set(text, false);
       canvasBox.hidden = !!text;
@@ -2512,7 +2536,7 @@
         if (state.timeFormat) K.setTimeFormat(state.timeFormat); // the app's, riding along
         if (sameDesign && builtFor) state.design = builtFor; // keep the built parts (and a drag on a slider)
         message = null;
-        msg.reset();
+        msg.reset({ lastingOnly: aboutTap });
         // The note goes with the message (reset() doesn't draw): an empty design's, once it has components.
         note.hidden = !msg.text;
         note.textContent = msg.text || '';
