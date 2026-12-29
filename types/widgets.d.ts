@@ -207,8 +207,8 @@ interface Window {
     wireRefresh: (load: () => unknown, every?: number | null, opts?: { resume?: boolean }) => { failed: () => void, restart: () => void },
     wireLoad: (read: () => Promise<unknown>, opts: { widget: any, show?: (answer: any) => unknown, ready?: () => unknown, every?: number | null, empty?: () => string | null | undefined | false }) => { load: () => Promise<void>, readonly loaded: boolean },
     /** Runs `read` when the page has slept, or its connection was lost (`wireRefresh()` does it for its mounts). */
-    onReadAgain: (read: () => unknown) => void,
-    readAgain: () => void,
+    onReadAgain: (read: (shown?: boolean) => unknown) => void,
+    readAgain: (shown?: boolean) => void,
     noAnswer: (err: unknown) => boolean,
     markOffline: (node: HTMLElement, offline: unknown, label?: string) => void,
     getDeviceIds: (Homey: any) => Promise<string[]>,

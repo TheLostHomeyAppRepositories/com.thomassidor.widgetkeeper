@@ -780,11 +780,11 @@
   /** The last sign that this page's timers run: a gap of `RESUME_AFTER_MS` between two is a sleep. */
   let awakeAt = Date.now();
 
-  /** Every mount on this page reads its state again; a web dashboard's page calls it once its lost connection is back. */
-  function readAgain() {
+  /** Every mount on this page reads its state again; a web dashboard's page calls it once its lost connection is back. `shown`: see `onReadAgain()`. */
+  function readAgain(shown = false) {
     awakeAt = Date.now();
     for (const read of [...readers]) {
-      try { read(); } catch (e) { console.error(e); }
+      try { read(shown); } catch (e) { console.error(e); }
     }
   }
 
@@ -793,17 +793,25 @@
    * `visibilitychange`, and an interval of 5 min then only goes on where it was. Looked at every few seconds, and as a
    * finger lands, so the read is on its way before the tap's own request.
    */
-  function checkAwake() {
-    const now = Date.now();
-    const slept = now - awakeAt >= RESUME_AFTER_MS;
-    awakeAt = now;
-    if (slept && !document.hidden) readAgain(); // a hidden page reads once it's back (`wireRefresh()`)
+  function checkAwake(event) {
+    const slept = Date.now() - awakeAt >= RESUME_AFTER_MS;
+    const shown = !!event && event.type === 'visibilitychange';
+    // It reads once it shows, or once touched: a browser may still call a page hidden that someone taps.
+    if (slept && document.hidden && (!event || shown)) return;
+    if (slept) readAgain(shown);
+    else awakeAt = Date.now();
   }
-  setInterval(checkAwake, AWAKE_CHECK_MS);
-  for (const type of ['pointerdown', 'touchstart']) window.addEventListener(type, checkAwake, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { awakeAt = Date.now(); });
+  if (typeof document !== 'undefined') { // the icon scripts run the kit without a page
+    setInterval(() => checkAwake(), AWAKE_CHECK_MS);
+    for (const type of ['pointerdown', 'touchstart']) window.addEventListener(type, checkAwake, { capture: true, passive: true });
+    // Also as it shows again: a frozen page may never have been told it was hidden (seen in Chromium). Before the mounts' own.
+    document.addEventListener('visibilitychange', checkAwake);
+  }
 
-  /** `read()` runs when the page has slept, or its connection was lost: for a mount without `wireRefresh()`. */
+  /**
+   * `read(shown)` runs when the page has slept, or its connection was lost: for a mount without `wireRefresh()`.
+   * `shown`: it was the page showing again that told, which a mount may follow itself.
+   */
   function onReadAgain(read) {
     readers.add(read);
   }
@@ -823,14 +831,16 @@
     let hiddenAt = document.hidden ? Date.now() : null; // a page opened in a background tab
     let tries = 0;
     let timer = null;
+    let againAt = 0;
     const again = () => {
+      againAt = Date.now();
       clearTimeout(timer);
       timer = null;
       tries = 0;
       load();
     };
     if (every) setInterval(again, every);
-    onReadAgain(again);
+    onReadAgain((shown) => { if (resume || !shown) again(); });
     if (resume) document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (hiddenAt == null) hiddenAt = Date.now();
@@ -838,7 +848,7 @@
       }
       const away = hiddenAt == null ? 0 : Date.now() - hiddenAt;
       hiddenAt = null;
-      if (away >= RESUME_AFTER_MS) again();
+      if (away >= RESUME_AFTER_MS && Date.now() - againAt > 1000) again(); // not twice: `checkAwake()` may have just now
     });
     return {
       failed() {

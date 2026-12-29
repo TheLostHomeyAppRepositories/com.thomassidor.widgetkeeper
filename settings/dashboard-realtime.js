@@ -159,18 +159,18 @@
     /**
      * Has the page slept (its timers stood still, or it was hidden)? Then a socket that hasn't heard the Homey since is
      * replaced at once. Looked at every few seconds, when the page shows, and on every message of a widget's frame, so
-     * a first tap finds it on its way.
+     * a first tap finds it on its way. `touched`: someone is there, also where the browser still calls the page hidden.
      */
-    function checkAwake() {
+    function checkAwake(touched = false) {
       const now = Date.now();
       const slept = now - awakeAt >= SLEPT_MS;
-      if (document.hidden) return; // from the last time it showed
+      if (document.hidden && !touched) return; // from the last time it showed
       awakeAt = now;
       if (slept && !(heardAt != null && now - heardAt < SLEPT_MS)) reconnect();
     }
-    setInterval(checkAwake, AWAKE_CHECK_MS);
-    document.addEventListener('visibilitychange', checkAwake);
-    window.addEventListener('pointerdown', checkAwake, { capture: true, passive: true });
+    setInterval(() => checkAwake(), AWAKE_CHECK_MS);
+    document.addEventListener('visibilitychange', () => checkAwake());
+    window.addEventListener('pointerdown', () => checkAwake(true), { capture: true, passive: true });
     // Its Wi-Fi is back: no waiting for the next try (up to a minute away).
     window.addEventListener('online', () => { if (!wd.live || lostAt != null) reconnect(); });
 

@@ -180,7 +180,6 @@
     const pageId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 
     function handle(frame, msg) {
-      wd.checkAwake(); // the first tap after a sleep: the live connection comes back with it
       const id = msg.callbackId;
       const w = frame.widget;
       const def = typeOf(w.type);
@@ -222,8 +221,10 @@
           const gen = frame.gen;
           const method = String(data.method || 'GET').toUpperCase();
           // `once`: a browser may send a request again by itself when its connection turns out to be dead; the app runs it once.
-          const once = acts(method, path, data.body) ? { once: `${pageId}-${++requests}` } : {};
-          if (once.once && !wd.live) wd.hurry();
+          const acting = acts(method, path, data.body);
+          wd.checkAwake(acting); // the first tap after a sleep: the live connection comes back with it
+          const once = acting ? { once: `${pageId}-${++requests}` } : {};
+          if (acting && !wd.live) wd.hurry();
           (frame.app ? appApi(frame.app, method, path, qs, data.body) : request('POST', '/web/call', { type: w.type, method, path, query, body: data.body == null ? {} : data.body, key: wd.key, ...once }))
             .then(result => { if (frame.gen === gen) reply(frame, id, null, result); }, (err) => {
               if (frame.gen === gen) reply(frame, id, err);

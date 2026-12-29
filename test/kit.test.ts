@@ -656,6 +656,27 @@ describe('wireRefresh()', () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
+  it('reads once when a frozen page shows again, told that it was hidden or not', () => {
+    runFile('widgets/spacer/public/kit.js');
+    const kit = (window as any).WidgetkeeperKit;
+    const load = vi.fn();
+    kit.wireRefresh(load, null);
+    for (const told of [false, true]) {
+      if (told) setHidden(true); else hidden = true;
+      vi.setSystemTime(Date.now() + 40 * 60e3);
+      vi.advanceTimersByTime(5e3); // a look while it's still hidden
+      expect(load).not.toHaveBeenCalled();
+      setHidden(false);
+      expect(load).toHaveBeenCalledTimes(1);
+      load.mockClear();
+    }
+    // Touched while the browser still calls it hidden: someone is there.
+    setHidden(true);
+    vi.setSystemTime(Date.now() + 40 * 60e3);
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('noAnswer() knows a request that may have arrived from one that was refused', () => {
     const { noAnswer } = (window as any).WidgetkeeperKit;
     expect(['No answer in 30 s', 'No answer: Failed to fetch'].map(m => noAnswer(new Error(m)))).toEqual([true, true]);
