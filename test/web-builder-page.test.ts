@@ -108,12 +108,14 @@ beforeEach(() => {
   localStorage.clear();
   vi.spyOn(window, 'addEventListener');
   vi.spyOn(document, 'addEventListener');
+  vi.spyOn(globalThis, 'setInterval');
   (window as any).IntersectionObserver ??= class { observe() {} disconnect() {} unobserve() {} };
   (window as any).ResizeObserver ??= class { observe() {} disconnect() {} unobserve() {} };
 });
 
-// One page at a time: the last test's no longer listens.
+// One page at a time: the last test's no longer listens, nor ticks (after the file's end, without a page, a tick failed the run).
 afterEach(() => {
+  for (const { value } of vi.mocked(globalThis.setInterval).mock.results) clearInterval(value as any);
   for (const target of [window, document]) for (const args of vi.mocked(target.addEventListener).mock.calls) (target.removeEventListener as any)(...args);
   vi.restoreAllMocks();
 });
