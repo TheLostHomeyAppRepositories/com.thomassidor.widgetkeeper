@@ -310,6 +310,26 @@ describe('what a press shows (1.7.0)', () => {
     expect(shows(at('b'))).toEqual([]);
   });
 
+  it("leaves out the button's ring and pop, but for the ring once the look is gone and Homey hasn't answered", async () => {
+    const signs = async (pressed: string | undefined, ms: number) => {
+      const { at } = widget(state([button({ pressed })]), { onAction: () => new Promise(r => setTimeout(r, ms)) });
+      const now = () => ['running', 'done'].filter(c => at('b').classList.contains(c)).join();
+      const seen = [];
+      at('b').click();
+      seen.push(now());
+      await vi.advanceTimersByTimeAsync(300);
+      seen.push(now());
+      await vi.advanceTimersByTimeAsync(800);
+      seen.push(now());
+      await vi.advanceTimersByTimeAsync(1000);
+      seen.push(now());
+      return seen;
+    };
+    expect(await signs('light', 200)).toEqual(['', '', '', '']);
+    expect(await signs('light', 2000)).toEqual(['', '', 'running', 'done']);
+    expect(await signs(undefined, 200)).toEqual(['running', 'done', '', '']);
+  });
+
   it('turns red when it failed, orange without an answer, and then goes too', async () => {
     const failing = async (message: string) => {
       const { at } = widget(state([button({ pressed: 'ring' })]), { onAction: vi.fn(async () => { throw new Error(message); }) });
