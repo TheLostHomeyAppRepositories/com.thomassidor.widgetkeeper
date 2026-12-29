@@ -100,8 +100,8 @@ describe('the update notice on the Timeline', () => {
   });
 
   it("reads the release notes it ships", async () => {
-    const homey = homeyAt('1.6.0', '1.5.3');
+    const homey = homeyAt('1.7.0', '1.6.1');
     await postUpdateNotice(homey, () => {}, { ranBefore: true });
-    expect(excerpts(homey)[0]).toBe("**Widgetkeeper 1.6.0**: New widgets: Device Panel, all of a device's buttons in one card, and Calendar, your iCal calendars as a month or a list.");
+    expect(excerpts(homey)[0]).toBe('**Widgetkeeper 1.7.0**: Web dashboards with several pages: swipe between them. Also large popups, and Widget Builder buttons that show a press.');
   });
 });

@@ -1,18 +1,18 @@
 {
-  "version": "1.6.0",
+  "version": "1.7.0",
   "notes": {
-    "en": "New widgets: Device Panel, all of a device's buttons in one card, and Calendar, your iCal calendars as a month or a list.",
-    "nl": "Nieuwe widgets: Apparaatpaneel, alle knoppen van een apparaat in één kaart, en Agenda, je iCal-agenda's als maand of lijst.",
-    "de": "Neue Widgets: Gerätepanel, alle Tasten eines Geräts in einer Karte, und Kalender, deine iCal-Kalender als Monat oder Liste.",
-    "fr": "Nouveaux widgets : Panneau d'appareil, tous les boutons d'un appareil, et Calendrier, vos agendas iCal en mois ou en liste.",
-    "it": "Nuovi widget: Pannello dispositivo, tutti i pulsanti di un dispositivo, e Calendario, i tuoi calendari iCal come mese o elenco.",
-    "sv": "Nya widgetar: Enhetspanel, alla en enhets knappar i ett kort, och Kalender, dina iCal-kalendrar som månad eller lista.",
-    "no": "Nye widgeter: Enhetspanel, alle knappene til en enhet i ett kort, og Kalender, iCal-kalenderne dine som måned eller liste.",
-    "es": "Nuevos widgets: Panel de dispositivo, todos los botones de un dispositivo, y Calendario, tus calendarios iCal en mes o lista.",
-    "da": "Nye widgets: Enhedspanel, alle en enheds knapper i ét kort, og Kalender, dine iCal-kalendere som måned eller liste.",
-    "ru": "Новые виджеты: «Панель устройства» со всеми кнопками устройства и «Календарь» — ваши календари iCal месяцем или списком.",
-    "pl": "Nowe widżety: Panel urządzenia ze wszystkimi przyciskami urządzenia i Kalendarz, twoje kalendarze iCal jako miesiąc lub lista.",
-    "ko": "새 위젯: 기기의 모든 버튼을 카드 하나에 담은 기기 패널, iCal 캘린더를 월이나 목록으로 보여 주는 캘린더.",
-    "ar": "أدوات جديدة: «لوحة الجهاز» بكل أزرار الجهاز في بطاقة، و«التقويم» لتقويمات iCal كشهر أو قائمة."
+    "en": "Web dashboards with several pages: swipe between them. Also large popups, and Widget Builder buttons that show a press.",
+    "nl": "Webdashboards met meerdere pagina's: veeg ertussen. Ook grote pop-ups, en Widget Builder-knoppen die een druk tonen.",
+    "de": "Web-Dashboards mit mehreren Seiten: einfach wischen. Dazu große Popups und Widget-Builder-Tasten, die einen Druck zeigen.",
+    "fr": "Tableaux de bord web à plusieurs pages : balayez. Aussi de grandes pop-ups, et des boutons Widget Builder qui montrent l'appui.",
+    "it": "Dashboard web con più pagine: scorri per cambiare. E popup grandi, e pulsanti del Widget Builder che mostrano la pressione.",
+    "sv": "Webbpaneler med flera sidor: svep mellan dem. Även stora popup-fönster, och Widget Builder-knappar som visar ett tryck.",
+    "no": "Nettdashbord med flere sider: sveip mellom dem. Også store popup-vinduer, og Widget Builder-knapper som viser et trykk.",
+    "es": "Paneles web con varias páginas: desliza. También ventanas emergentes grandes y botones de Widget Builder que responden.",
+    "da": "Webdashboards med flere sider: swipe mellem dem. Også store popups, og Widget Builder-knapper, der viser et tryk.",
+    "ru": "Веб-панели с несколькими страницами: листайте смахиванием. Ещё большие всплывающие окна и отклик кнопок Widget Builder.",
+    "pl": "Pulpity WWW z kilkoma stronami: przesuwaj między nimi. Także duże okna wyskakujące i przyciski Widget Builder z reakcją.",
+    "ko": "여러 페이지가 있는 웹 대시보드: 밀어서 전환하세요. 큰 팝업과 눌림을 보여 주는 Widget Builder 버튼도 추가되었습니다.",
+    "ar": "لوحات ويب بعدة صفحات: اسحب للتنقل بينها. وأيضًا نوافذ منبثقة كبيرة، وأزرار Widget Builder تُظهر الضغطة."
   }
 }

@@ -5,41 +5,34 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 ## 1.7.0
 
 ### Web dashboards: several pages in one dashboard
-- **Pages:** a web dashboard can now hold several pages, such as Home, Energy and Cameras on a wall tablet, and you switch between them with a swipe or the dots at the bottom, as on Homey's own dashboards. Nothing loads again: a page you come back to is there at once, with its values up to date (EdP's request).
-- Add, order and remove pages at the bottom of the editor. A page can start empty or as a copy of another dashboard, and a widget can move to another page. The dashboards you have stay as they are.
+- **Pages:** a web dashboard can hold up to ten pages, such as one for the home, one for energy and one for cameras on a wall tablet. Switch with a swipe or the dots at the bottom, as on Homey's own dashboards. Nothing loads again: a page you come back to is there at once, with its values up to date (EdP's request).
+- **Add page**, at the bottom of the editor, makes an empty page or a copy of another dashboard. Drag a dot to change the order, and move a widget to another page from its bar. The dashboards you have stay as they are.
 - Each page has its own address, and backup, restore, duplicate and the sync with a Homey dashboard keep the pages.
 - A web dashboard can hold 120 widgets, up from 60.
 
-### Web dashboards on a tablet that sleeps
+### Web dashboards: opening, and waking up
+- **No more jumping:** each browser remembers how tall every widget was, so they come up in their places while a dashboard opens. The first time a dashboard opens in a browser they still move.
+- **Show everything at once** (Settings, *Screen*; off until you turn it on, for each browser): a dashboard shows when the widgets on screen are ready, not one by one (a user's request). It may take a little longer to appear, but doesn't wait long for a slow widget. It goes for switching pages and for switching and rotating dashboards too.
 - **Fixed:** after a wall tablet had slept for more than about ten minutes, the first tap was carried out but the changes it caused didn't show, so a button's colour or bar could stay as it was. A dashboard that wakes or gets its connection back now reads everything again and follows it from the first tap (a user's report).
 - **Fixed:** a tap is carried out once, also when the browser sends it again by itself over a connection that was lost.
-- A *Widget Builder* button and *Flow Buttons* say so when Homey doesn't answer and the tap may have been carried out all the same. A second tap on a Widget Builder button while Homey is still busy is no longer ignored without a word.
 - A dashboard that can't reach Widgetkeeper as it opens tries again after 5 and 15 seconds, then every 45 as before.
-
-### Web dashboards: opening without the jumping
-- Widgets no longer push each other around while a dashboard opens: each browser remembers how tall every widget was, so they come up in their places. The first time a dashboard opens in a browser they still move.
-- **Show everything at once** (Settings, *Screen*; off until you turn it on, for each browser): a dashboard shows when the widgets on screen are ready, not one by one (a user's request). It may take a little longer to appear, but doesn't wait long for a slow widget. It goes for switching and rotating dashboards and for pages too.
-
-### Web dashboards: the icon button
-- **Fixed:** the button for a dashboard's icon, in the editor's bar, and the one for the header's icon, in Settings, showed a tiny, squeezed symbol until you had chosen one. They now show a picture with a plus, as large as the bar's other symbols.
+- **Fixed:** the buttons for a dashboard's icon and the header's icon showed a tiny, squeezed symbol until you had chosen one. They now show a picture with a plus.
 
 ### Popups: a large size, and live video that's easier to find
 - **Large:** the *Show* and *Ask* cards have a new size between normal and full screen: about 85% of a web dashboard's page, with the dashboard still in sight around it (EdP's request). Your Flows keep working as they are.
 - **Live video** was easy to miss: the choice between images and live video now comes right after the picture, and the picture list says which cameras can play it.
 - **Fixed:** at the normal size, live video stayed invisible when the camera had no snapshot, or until its first one arrived.
 
-### Widget Builder: see that a tap was registered
-- **What a press shows:** a button, or any component with an action under *When tapped*, can light up, show a bar that runs out or an outline for a second. It starts as you tap, without waiting for Homey or the device, and clears by itself (a user's request).
-- If the command fails it turns red, or orange when Homey didn't answer.
+### Widget Builder: see that a tap was registered, and your own icons
+- **What a press shows:** a button, or any component with an action under *When tapped*, can light up, or show a bar that runs out or an outline, for a second. It starts as you tap, without waiting for Homey or the device, and clears by itself (a user's request). If the command fails it turns red, or orange when Homey didn't answer.
 - New buttons light up. The ones you have look as before until you pick something in their settings.
-
-### Cameras: a still from the last live view
-- Some cameras only renew their picture when something happens, or show *No image* until then. After live view, such a camera now keeps the last live frame, with its time, until its own picture changes (Leeuwhoofd's request). The app keeps the frame, so it's there when you open the dashboard again and on your other screens.
-- A picture from before today shows its day as well as its time.
-
-### Widget Builder: your own icons
+- When Homey doesn't answer, a button says that the tap may have been carried out all the same, and so do *Flow Buttons*. A second tap while Homey is still busy is no longer ignored without a word.
 - **Fixed:** picking *Your own picture* as an icon closed the window and added nothing. An SVG, PNG or JPG file now works, on a component and in a rule (reported by Matthias_Konenberg).
 - A picture in one colour on a transparent background, such as a black SVG icon, takes the component's colour, as the built-in icons do. Turn off *Use the component's colour* to keep its own.
+
+### Cameras: a still from the last live view
+- Some cameras only renew their picture when something happens, or show *No image* until then. After live view, such a camera now keeps the last live frame, with its time, until its own picture changes, for up to 30 days (Leeuwhoofd's request). The app keeps the frame, so it's there when you open the dashboard again and on your other screens.
+- A picture from before today shows its day as well as its time.
 
 ## 1.6.1
 
