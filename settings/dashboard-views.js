@@ -610,7 +610,7 @@
           persist();
         },
       }), t('iconDashboard'));
-      const drawIconPick = () => iconPick.replaceChildren(wd.iconNode(wd.current.dashboard.icon) || icon('image'));
+      const drawIconPick = () => iconPick.replaceChildren(wd.iconNode(wd.current.dashboard.icon) || icon('addIcon'));
       drawIconPick();
 
       // The columns: one pill with its icon, − the count +.
