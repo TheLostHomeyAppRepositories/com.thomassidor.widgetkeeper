@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeFrame, frameElements } from './helpers/fakeFrame.js';
 import { loadMount, loadWidget } from './helpers/loadWidget.js';
 import { PART_KINDS, RULE_OPS, percentCap, ruleHolds, typedFractions, typedStep } from '../lib/customDesigns.js';
@@ -271,6 +271,86 @@ describe("a per cent Homey keeps as 0–1 (dim, volume_set; 1.6.1's review)", ()
     expect([step({}), step({ step: 10 }), step({ step: 1 }), step({ step: 0.1 })]).toEqual([0.15, 0.2, 0.11, 0.2]);
     const lit = (values: string[], v: number) => [...one(part('c', 'choice', { slot: 'l:dim', choices: values.map(x => ({ label: x, value: x })) }), dims(v)).querySelectorAll('.active')].map(n => n.textContent);
     expect([lit(['1', '29', '100'], 0.29), lit(['1', '50', '100'], 1), lit(['1', '50', '100'], 0.01), lit(['0', '0.5', '1'], 1)]).toEqual([['29'], ['100'], ['1'], ['1']]);
+  });
+});
+
+describe('what a press shows (1.7.0)', () => {
+  const act = [{ do: 'flow', flowId: 'flow:f' }];
+  const button = (o: object = {}) => part('b', 'button', { name: 'Curtains', actions: act, ...o });
+  const shows = (n: Element) => [...n.querySelectorAll('.wb-press')].map(x => x.className);
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('shows at once and is gone after a second, whether Homey has answered or not', async () => {
+    let answer = () => {};
+    const onAction = vi.fn(() => new Promise<void>((r) => { answer = r; }));
+    const { at } = widget(state([button({ pressed: 'bar' })]), { onAction });
+    at('b').click();
+    expect(shows(at('b'))).toEqual(['wb-press wb-press-bar']);
+    await vi.advanceTimersByTimeAsync(990);
+    expect(shows(at('b'))).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(shows(at('b'))).toEqual([]);
+    at('b').click(); // still on its way: nothing sent, so nothing shown
+    expect(shows(at('b'))).toEqual([]);
+    answer();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays its second when Homey answers sooner, and starts over with the next press', async () => {
+    const { at } = widget(state([button({ pressed: 'light' })]), { onAction: vi.fn(async () => {}) });
+    at('b').click();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(shows(at('b'))).toHaveLength(1);
+    at('b').click();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(shows(at('b'))).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(410);
+    expect(shows(at('b'))).toEqual([]);
+  });
+
+  it('turns red when it failed, orange without an answer, and then goes too', async () => {
+    const failing = async (message: string) => {
+      const { at } = widget(state([button({ pressed: 'ring' })]), { onAction: vi.fn(async () => { throw new Error(message); }) });
+      at('b').click();
+      await vi.advanceTimersByTimeAsync(0);
+      const shown = shows(at('b'));
+      await vi.advanceTimersByTimeAsync(2010);
+      expect(shows(at('b'))).toEqual([]);
+      return shown;
+    };
+    expect(await failing('no')).toEqual(['wb-press wb-press-failed']);
+    expect(await failing('No answer in 30 s')).toEqual(['wb-press wb-press-failed wb-press-unsure']);
+  });
+
+  it('shows nothing where none is picked, as before, also on a failure', async () => {
+    const { at } = widget(state([button()]), { onAction: vi.fn(async () => { throw new Error('no'); }) });
+    at('b').click();
+    expect(shows(at('b'))).toEqual([]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shows(at('b'))).toEqual([]);
+  });
+
+  it('shows on a tapped component, only once a second tap confirms, and on a bare round button itself', async () => {
+    const onAction = vi.fn(async () => {});
+    const { at } = widget(state([
+      part('box', 'shape', { actions: act, pressed: 'light', press: 'confirm' }), button({ style: 'none', hide: ['name'], pressed: 'light' }),
+    ]), { onAction });
+    at('box').click();
+    expect(shows(at('box'))).toEqual([]);
+    at('box').click();
+    expect(shows(at('box'))).toHaveLength(1);
+    at('b').click();
+    expect(at('b').querySelector('.wb-fbtn > .wb-press')).toBeTruthy();
+  });
+
+  it('plays in the builder as it is picked, sending nothing', () => {
+    const onAction = vi.fn();
+    const { w, at } = widget(state([button({ pressed: 'ring' })]), { onAction, preview: true });
+    w.playPressed('b');
+    expect(shows(at('b'))).toEqual(['wb-press wb-press-ring']);
+    expect(onAction).not.toHaveBeenCalled();
   });
 });
 

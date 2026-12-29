@@ -25,6 +25,11 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 - **Live video** was easy to miss: the choice between images and live video now comes right after the picture, and the picture list says which cameras can play it.
 - **Fixed:** at the normal size, live video stayed invisible when the camera had no snapshot, or until its first one arrived.
 
+### Widget Builder: see that a tap was registered
+- **What a press shows:** a button, or any component with an action under *When tapped*, can light up, show a bar that runs out or an outline for a second. It starts as you tap, without waiting for Homey or the device, and clears by itself (a user's request).
+- If the command fails it turns red, or orange when Homey didn't answer.
+- New buttons light up. The ones you have look as before until you pick something in their settings.
+
 ### Cameras: a still from the last live view
 - Some cameras only renew their picture when something happens, or show *No image* until then. After live view, such a camera now keeps the last live frame, with its time, until its own picture changes (Leeuwhoofd's request). The app keeps the frame, so it's there when you open the dashboard again and on your other screens.
 - A picture from before today shows its day as well as its time.

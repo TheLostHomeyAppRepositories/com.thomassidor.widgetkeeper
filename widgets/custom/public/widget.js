@@ -10,6 +10,9 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const STEP_SEND_MS = 700; // a burst of − / + taps is sent once
   const HOPE_MS = 10e3; // a value just sent, shown until the device says so
+  // How long a press shows (`pressed`), and a failed one is red (ms, as widget.css has them).
+  const PRESSED_MS = 1000;
+  const FAILED_MS = 2000;
   const WAITING_MS = 5e3; // a press without an answer yet says so after this, and to another tap after
   const WAITING_TAP_MS = 1500;
   // Safari before 16.2 has no color-mix() (issue #31): a colour scale takes its nearer stop there.
@@ -1215,6 +1218,27 @@
       await opts.onButton(part);
     }
 
+    /**
+     * What a press shows (1.7.0, a user's ask: see that a wall tablet took the touch): `pressed` on a button or a tapped
+     * component, a look over the whole of it from the touch on, gone after a second whatever Homey or the device has said
+     * by then. It always runs out (a wash or an outline that fades, a bar that empties), so it doesn't read as the
+     * device's state, and it takes no pointer. The widget's alone: nothing is sent or kept.
+     */
+    function showPressed(part, node) {
+      if (part.pressed) pressFx(node, part.pressed, PRESSED_MS);
+    }
+    /** A press that failed, where a press shows something: red (orange where Homey never answered, as it may have worked). */
+    function showFailed(part, node, err) {
+      if (part.pressed) pressFx(node, K.noAnswer(err) ? 'failed wb-press-unsure' : 'failed', FAILED_MS);
+    }
+    function pressFx(node, look, ms) {
+      for (const fx of node.querySelectorAll(':scope > .wb-press, :scope > .wb-fbtn > .wb-press')) fx.remove();
+      // A button that is only its round one (no box, no name) shows it there.
+      const round = node.matches('.wb-k-button.wb-bare:is(.wb-narrow, .wb-no-name)') && node.querySelector(':scope > .wb-fbtn');
+      const fx = el('i', { class: `wb-press wb-press-${look}`, 'aria-hidden': 'true' }, round || node);
+      setTimeout(() => fx.remove(), ms);
+    }
+
     /** What a press says in a component's name while it waits (Flow Buttons' and Quick Actions' *Tap again* or *Hold*). */
     const said = node => (node.dataset.say ? t(node.dataset.say) : '');
 
@@ -1245,6 +1269,7 @@
         const slow = setTimeout(() => tell(t('waiting')), WAITING_MS);
         // Felt as it's pressed, not once the actions are done (Homey's vibration only works just after a touch).
         if (opts.onHaptic) opts.onHaptic();
+        showPressed(part, node);
         try {
           await runActions(part);
           if (msg.text === t('waiting')) msg.set(null, false);
@@ -1252,6 +1277,7 @@
           setTimeout(() => node.classList.remove('done'), 400);
         } catch (err) {
           console.error(err);
+          showFailed(part, node, err);
           K.shake(node);
           tell(whyNot(part, err));
         } finally {
@@ -2619,6 +2645,10 @@
         for (const [cid, g] of [...contextGrids.entries(), ['', grid]]) {
           if ((id === null || id === undefined || cid === String(id)) && (shownNow || []).includes(cid)) playIn(g, cid);
         }
+      },
+      /** The builder: shows what a press of a component shows (`pressed`), as it's picked. */
+      playPressed(id) {
+        for (const v of views) if (v.part.id === id) showPressed(v.part, v.node);
       },
       /** The contexts as things are now and what the triggers pick, whatever `showCanvas()` shows: the builder's tags, a card's line. */
       contexts() {

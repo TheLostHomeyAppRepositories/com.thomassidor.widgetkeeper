@@ -72,6 +72,8 @@ export const MAX_REFS = 6;
 export const MAX_ACTIONS = 6;
 /** How a tap acts: at once, after a second one, or on a hold. */
 const PRESSES = ['tap', 'confirm', 'long'] as const;
+/** What a press of a button or a tapped component shows for a second, whatever Homey says (1.7.0); missing: nothing. */
+export const PRESSED_LOOKS = ['light', 'bar', 'ring'] as const;
 export const MAX_PAGES = 6;
 export const MAX_RINGS = 3;
 export const MAX_SEGMENTS = 6;
@@ -357,6 +359,8 @@ export type Part = {
   /** A button's actions (in place of its one Flow), and how it's pressed: a tap, a tap to confirm, or a long press. */
   actions?: Action[],
   press?: typeof PRESSES[number],
+  /** What a press shows at once, for a second (a button's, or a tapped component's). */
+  pressed?: typeof PRESSED_LOOKS[number],
   /** An image's: where from, how it fits, and how often a device's is read again (minutes, 0 never). */
   image?: ImageSource,
   fit?: 'cover' | 'contain',
@@ -986,6 +990,11 @@ function readRange(p: Part, r: Record<string, any>) {
   if (p.min !== undefined && p.max !== undefined && p.min > p.max) [p.min, p.max] = [p.max, p.min];
 }
 
+/** What a press shows, where it shows something. */
+function readPressed(p: Part, r: Record<string, any>) {
+  if (PRESSED_LOOKS.includes(r.pressed)) p.pressed = r.pressed;
+}
+
 /** One part, or null when its kind isn't known. Only the fields its kind uses are kept. */
 export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Part | null {
   if (!v || typeof v !== 'object') return null;
@@ -1040,6 +1049,7 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
     if (actions.length) {
       p.actions = actions;
       p.press = oneOf(r.press, PRESSES, 'tap');
+      readPressed(p, r);
     }
   }
   if (kind === 'switch') {
@@ -1100,6 +1110,7 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
       const actions = actionsOf(r.actions);
       if (actions.length) p.actions = actions;
       p.press = oneOf(r.press, PRESSES, 'tap');
+      readPressed(p, r);
       break;
     }
     case 'choice':

@@ -142,6 +142,31 @@ html, body { background: transparent !important; }
 .wb-part.confirm .wb-name { color: var(--wb-red-text); }
 .wb.wk-deep .wb-part.confirm { background: var(--wk-red) !important; --wb-text: var(--wk-on-red); }
 .wb.wk-deep .wb-part.confirm .wb-name { color: var(--wk-on-red); }
+/*
+ * What a press shows (`pressed`, 1.7.0): over the whole component from the touch on, always running out (widget.js'
+ * `PRESSED_MS`, `FAILED_MS`). In the component's colour, or on a solid one (Vivid; a round button) in the colour of the
+ * text on it; a failed one keeps its red, so the others leave it out. Opacity rather than color-mix(), for Safari before 16.2.
+ */
+.wb-press { position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit; overflow: hidden; color: var(--wk-c); }
+.wb-bare > .wb-press { border-radius: var(--wb-radius); }
+.wb-press:not(.wb-press-failed):is(.wb-fbtn > *, .wb.wk-deep .wb-k-button:not(.wb-bare) > *, .wb.wk-deep .wb-tile.wb-colored > *) { color: var(--wk-on); }
+/* On a shape or a container's fill, which may be that very colour, in the text's. */
+.wb-press:not(.wb-press-failed):is(.wb-k-shape > *, .wb-box-bg:not(.wb-colored) > *) { color: var(--wb-text); }
+.wb-press-light { background: currentColor; animation: wb-press-light 1s ease-in both; }
+@keyframes wb-press-light { 0%, 35% { opacity: .4; } 100% { opacity: 0; } }
+.wb-press-bar::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: currentColor; transform-origin: left center;
+  animation: wb-press-bar 1s linear both;
+}
+@keyframes wb-press-bar { to { transform: scaleX(0); } }
+.wb-press-ring { box-shadow: inset 0 0 0 3px currentColor; animation: wb-press-ring 1s ease-in both; }
+@keyframes wb-press-ring { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+/* It failed: red, or orange without an answer (it may have worked). */
+.wb-press.wb-press-failed { color: var(--wk-red-bright); box-shadow: inset 0 0 0 3px currentColor; animation: wb-press-ring 2s ease-in both; }
+.wb-press.wb-press-unsure { color: var(--wk-orange-bright); }
+.wb-press-failed::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .4; }
+/* A circle's, on the circle (as its fill, below). */
+.wb-shape-circle > .wb-press { border-radius: 50%; inset: auto; left: 50%; top: 50%; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); transform: translate(-50%, -50%); }
 .wb-part:focus-visible { outline: 2px solid var(--wk-c); outline-offset: 2px; }
 
 .wb-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
@@ -721,7 +746,7 @@ html, body { background: transparent !important; }
  * stayed 20 px. The circle is cut from its whole box, and the icon a square as tall as the box, or as wide.
  */
 @supports not (width: 1cqw) {
-  .wb-shape-circle .wb-shape-fill { inset: 0; width: auto; height: auto; transform: none; border-radius: 0; -webkit-clip-path: circle(closest-side); clip-path: circle(closest-side); }
+  .wb-shape-circle :is(.wb-shape-fill, .wb-press) { inset: 0; width: auto; height: auto; transform: none; border-radius: 0; -webkit-clip-path: circle(closest-side); clip-path: circle(closest-side); }
   .wb-k-icon .wb-icon { width: auto; height: min(100%, 34px); max-width: 100%; aspect-ratio: 1; }
   .wb-k-icon.wb-icon-grow .wb-icon { width: auto; height: 100%; }
 }
