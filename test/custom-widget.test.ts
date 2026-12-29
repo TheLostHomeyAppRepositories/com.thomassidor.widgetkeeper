@@ -274,6 +274,45 @@ describe("a per cent Homey keeps as 0–1 (dim, volume_set; 1.6.1's review)", ()
   });
 });
 
+describe('a tap that gets no answer', () => {
+  const go = (onAction: any) => widget(state([part('b', 'button', { name: 'Curtains', actions: [{ do: 'flow', flowId: 'flow:f' }] })]), { onAction });
+  const press = (w: any) => w.at('b').click();
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('says so while it waits, and to another tap, which sends nothing', async () => {
+    vi.useFakeTimers();
+    let answer = () => {};
+    const onAction = vi.fn(() => new Promise<void>((r) => { answer = r; }));
+    const w = go(onAction);
+    press(w);
+    await vi.advanceTimersByTimeAsync(1000);
+    press(w); // a double tap
+    expect(w.root.textContent).not.toContain('Still waiting');
+    await vi.advanceTimersByTimeAsync(1000);
+    press(w);
+    expect(w.root.textContent).toContain('Still waiting for Homey.');
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(w.root.textContent).toContain('Still waiting for Homey.');
+    answer();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(w.root.textContent).not.toContain('Still waiting');
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't call it failed, keeps saying it over a read, and never sends it again", async () => {
+    vi.useFakeTimers();
+    const onAction = vi.fn(async () => { throw new Error('No answer in 30 s'); });
+    const w = go(onAction);
+    press(w);
+    await vi.advanceTimersByTimeAsync(0);
+    w.w.setState(state([part('b', 'button', { name: 'Curtains', actions: [{ do: 'flow', flowId: 'flow:f' }] })]));
+    expect(w.root.textContent).toContain('It may have been done all the same.');
+    await vi.advanceTimersByTimeAsync(60e3);
+    expect(w.root.textContent).not.toContain('It may have been done');
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('mount', () => {
   it('reads its design on a web dashboard, follows its events, and routes each control', async () => {
     vi.useFakeTimers();

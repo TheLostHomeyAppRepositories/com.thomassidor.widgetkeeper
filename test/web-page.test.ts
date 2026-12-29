@@ -532,7 +532,7 @@ describe("web dashboards page: a request that doesn't answer (fetchJson, wd.save
 });
 
 describe('web dashboards page: trying again by itself (startAgain)', () => {
-  function page({ hash = '', key = 'the-key' as string | null } = {}) {
+  function page({ hash = '', key = 'the-key' as string | null, soon = [] as number[] } = {}) {
     const on: Record<string, () => void> = {};
     const field = { value: '' };
     const show = (screen: string) => vi.fn((text?: string) => { wd.screen = text ? `${screen}: ${text}` : screen; wd.waiting = null; });
@@ -543,12 +543,12 @@ describe('web dashboards page: trying again by itself (startAgain)', () => {
     const from = SOURCE.indexOf('    let starting = 0;');
     const to = SOURCE.indexOf("    window.addEventListener('hashchange'", from);
     const every = vi.fn();
-    const start = new Function('wd', 'root', 'setInterval', 'window', 'document', 'applyKiosk', 'pageScale', 'takeCode', 'useCode', 'loadAll', 'route', 'forgetKey', 'rejected', 'START_AGAIN_MS',
+    const start = new Function('wd', 'root', 'setInterval', 'window', 'document', 'applyKiosk', 'pageScale', 'takeCode', 'useCode', 'loadAll', 'route', 'forgetKey', 'rejected', 'START_AGAIN_MS', 'START_SOON_MS',
       `${SOURCE.slice(from, to)}\nreturn start;`)(
       wd, { querySelector: () => (wd.screen?.startsWith('key') ? field : null) }, every,
       { addEventListener: (event: string, act: () => void) => { on[event] = act; } },
       { hidden: false, addEventListener: (event: string, act: () => void) => { on[event] = act; }, documentElement: { classList: { toggle() {} }, style: { setProperty() {} } } },
-      vi.fn(), () => 1, () => codes.shift() ?? null, useCode, loadAll, () => { wd.screen = 'shown'; wd.waiting = null; }, vi.fn(), () => 'rejected', 45e3);
+      vi.fn(), () => 1, () => codes.shift() ?? null, useCode, loadAll, () => { wd.screen = 'shown'; wd.waiting = null; }, vi.fn(), () => 'rejected', 45e3, soon);
     const tick = async (how = 'timer') => { (how === 'timer' ? every.mock.calls[0][0] : on[how])(); await new Promise(r => setTimeout(r)); };
     return { wd, start, loadAll, useCode, field, every, tick };
   }
@@ -566,6 +566,16 @@ describe('web dashboards page: trying again by itself (startAgain)', () => {
     expect(wd.screen).toBe('shown');
     await tick();
     expect(loadAll).toHaveBeenCalledTimes(5);
+  });
+
+  it('tries twice soon after a failure, then leaves it to the timer', async () => {
+    const { wd, start, loadAll } = page({ soon: [5, 10] });
+    loadAll.mockRejectedValue(new Error('offline'));
+    await start();
+    await vi.waitFor(() => expect(loadAll).toHaveBeenCalledTimes(3));
+    await new Promise(r => setTimeout(r, 40));
+    expect(loadAll).toHaveBeenCalledTimes(3);
+    expect(wd.screen).toBe('failed');
   });
 
   it('tries one at a time', async () => {

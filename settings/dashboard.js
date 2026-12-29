@@ -1128,6 +1128,7 @@
   const RESTORE_MS = 120000;
   /** How often a screen that couldn't reach the app, or found the web dashboards off, tries again by itself. */
   const START_AGAIN_MS = 45e3;
+  const START_SOON_MS = [5e3, 15e3];
   /** How long the page waits for Homey's list of other apps' widgets before it shows without them. */
   const FOREIGN_WAIT_MS = 4000;
   /** How long leaving an editor waits for its queued saves. */
@@ -1610,8 +1611,9 @@
         });
         text = await res.text();
       } catch (err) {
+        // `No answer`: it may have arrived all the same, which a widget says (the kit's `noAnswer()`). Never sent again.
         if (abort && abort.signal.aborted) throw Object.assign(new Error(`No answer in ${ms / 1000} s`), { timedOut: true });
-        throw err;
+        throw new Error(`No answer: ${(err && err.message) || err}`);
       } finally {
         clearTimeout(timer);
       }
@@ -2054,11 +2056,15 @@
      * away), with the screen's `code` when that's what didn't get through; never while something is typed there.
      */
     let starting = 0;
+    let soon = 0; // the first two tries come sooner: the app was busy, or the tablet's Wi-Fi not back yet
     const typing = () => { const field = /** @type {HTMLInputElement | null} */ (root.querySelector('input')); return !!field && !!field.value; };
     function startAgain() {
       if (wd.waiting && !starting && !typing()) start(wd.waiting.code);
     }
     setInterval(startAgain, START_AGAIN_MS);
+    function startSoon() {
+      if (soon < START_SOON_MS.length) setTimeout(startAgain, START_SOON_MS[soon++]);
+    }
     window.addEventListener('online', startAgain);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) startAgain(); });
 
@@ -2085,6 +2091,7 @@
       try {
         await loadAll();
         route();
+        soon = 0;
       } catch (err) {
         if (err.unauthorized) {
           forgetKey();
@@ -2093,6 +2100,7 @@
         } else {
           wd.renderFailed();
           if (problem) wd.waiting = { code };
+          startSoon();
         }
       }
     }

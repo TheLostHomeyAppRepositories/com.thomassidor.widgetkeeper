@@ -173,6 +173,12 @@
       return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
     }
 
+    /** Whether a widget's request may do something, so it must never run twice: not a read, nor a stack's or canvas's. */
+    const acts = (method, path, body) => method !== 'GET' && !(path === '/call' && body && body.method === 'GET');
+
+    let requests = 0;
+    const pageId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+
     function handle(frame, msg) {
       const id = msg.callbackId;
       const w = frame.widget;
@@ -214,7 +220,12 @@
           // The page's key goes along: a route that acts with the app's stored key checks that this key may too.
           const gen = frame.gen;
           const method = String(data.method || 'GET').toUpperCase();
-          (frame.app ? appApi(frame.app, method, path, qs, data.body) : request('POST', '/web/call', { type: w.type, method, path, query, body: data.body == null ? {} : data.body, key: wd.key }))
+          // `once`: a browser may send a request again by itself when its connection turns out to be dead; the app runs it once.
+          const acting = acts(method, path, data.body);
+          wd.checkAwake(acting); // the first tap after a sleep: the live connection comes back with it
+          const once = acting ? { once: `${pageId}-${++requests}` } : {};
+          if (acting && !wd.live) wd.hurry();
+          (frame.app ? appApi(frame.app, method, path, qs, data.body) : request('POST', '/web/call', { type: w.type, method, path, query, body: data.body == null ? {} : data.body, key: wd.key, ...once }))
             .then(result => { if (frame.gen === gen) reply(frame, id, null, result); }, (err) => {
               if (frame.gen === gen) reply(frame, id, err);
               // A rejected key, or the dashboards turned off, is the page's to handle, as for its own requests.
@@ -344,7 +355,28 @@
       wd.syncGrid();
     }
 
-    Object.assign(wd, { backdrop, foreignEmbed, stampSurface, dropListeners, isDark, ownTheme, reloadFrames, scaler, showsDark, sweepFrames,
+    /**
+     * After a lost connection: our widgets read their state again where they are (the kit's `readAgain()`), on every page
+     * of the dashboard, so nothing is built up anew before someone's eyes. A widget that never came up is loaded again,
+     * and with `stale` another app's too, which can't be asked to read.
+     */
+    function readFrames(stale) {
+      sweepFrames();
+      for (const frame of [...frames]) {
+        const win = /** @type {any} */ (frame.iframe.contentWindow);
+        if (!win || (frame.app && !stale)) continue;
+        if (!frame.app) {
+          try {
+            if (frame.gen && win.WidgetkeeperKit && win.WidgetkeeperKit.readAgain) { win.WidgetkeeperKit.readAgain(); continue; }
+            // Not begun (it's far down the page, `loading="lazy"`), or still on its way.
+            if (win.location.href === 'about:blank' || win.document.readyState !== 'complete') continue;
+          } catch (e) { /* the browser's own error page: loaded again */ }
+        }
+        win.location.replace(frame.iframe.src); // a new `src` would add a step to the browser's Back
+      }
+    }
+
+    Object.assign(wd, { readFrames, backdrop, foreignEmbed, stampSurface, dropListeners, isDark, ownTheme, reloadFrames, scaler, showsDark, sweepFrames,
       themeIsDark });
   });
 })();

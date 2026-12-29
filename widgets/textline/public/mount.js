@@ -89,6 +89,7 @@ window.mountTextLineWidget = function (Homey, { root, frame }) {
     if (!document.hidden && Date.now() - loadedAt >= REFRESH_MS) load();
   });
   setInterval(load, REFRESH_MS);
+  window.WidgetkeeperKit.onReadAgain(load); // the page slept, or its connection was lost
 };
 /** The classes index.html puts on its body; the Smart Stack puts them on the slide. */
 window.mountTextLineWidget.frameClass = 'homey-widget-full';

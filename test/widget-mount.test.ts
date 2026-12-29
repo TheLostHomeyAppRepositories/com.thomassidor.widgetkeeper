@@ -54,6 +54,21 @@ describe('widget mount.js', () => {
     expect(reads()).toBeGreaterThan(first);
   });
 
+  // A dashboard that slept, or lost its connection: test/wake.test.ts. The Clock's weather only when it's due.
+  it.each(WIDGETS.filter(id => !['spacer', 'webpage', 'clock'].includes(id)))('%s: reads its state again after a sleep or a lost connection', async (id) => {
+    const win = loadWidget(id);
+    loadMount(id);
+    const { frame, root } = frameElements();
+    const Homey = fakeFrame(SETTINGS, { instance: id === 'shortcuts' ? 'web-a-b' : 'w1', api: async (_m: string, path: string) => (id === 'dayssince' && path.startsWith('/state') ? { counters: [], now: 0 } : null) });
+    win[mountName(id)](Homey, { root, frame });
+    await vi.advanceTimersByTimeAsync(60e3);
+    Homey.api.mockClear();
+    win.WidgetkeeperKit.readAgain();
+    await vi.advanceTimersByTimeAsync(0);
+    const reads = Homey.api.mock.calls.filter((c: any[]) => !/^\/time-format/.test(c[1]));
+    expect([id, reads.length > 0]).toEqual([id, true]);
+  });
+
   // A Smart Stack keeps every page mounted: the ones that redraw or poll on a timer stop it while another page shows.
   it.each(['cameras', 'charts', 'electricity', 'media', 'sparklines', 'timers', 'totals', 'scatter', 'typicalday', 'dailyrange', 'compare', 'timeline', 'stacked', 'lines', 'gauge'] as WidgetName[])("%s: answers the Smart Stack's setVisible", async (id) => {
     const win = loadWidget(id);

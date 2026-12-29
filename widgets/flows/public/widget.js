@@ -14,6 +14,7 @@
     selectSlots: 'Pick flows in the widget settings.',
     error: 'Could not load the flows.',
     failed: 'Could not start __name__.',
+    noAnswer: 'No answer from Homey. __name__ may have started all the same.',
     missing: 'Flow not found',
     disabled: '__name__ is turned off.',
     notTriggerable: "__name__ can't be started by hand.",
@@ -130,7 +131,7 @@
         console.error(error);
         busy.delete(index);
         shake(index);
-        setMessage(KEY_PROBLEMS.includes(error.reason) ? t(error.reason) : t('failed', { name: f.name }), true);
+        setMessage(KEY_PROBLEMS.includes(error.reason) ? t(error.reason) : t(window.WidgetkeeperKit.noAnswer(error) ? 'noAnswer' : 'failed', { name: f.name }), true);
         return;
       }
       busy.set(index, 'done');

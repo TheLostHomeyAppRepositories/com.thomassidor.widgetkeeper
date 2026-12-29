@@ -21,13 +21,19 @@ type Homey = App['homey'];
 
 /** The API of each widget a canvas may show, by widget id: one for every `EMBED_TYPES` (tsc checks). */
 export const EMBED_APIS: Record<EmbedType, WidgetApis[string]> = { ...PAGE_APIS, adaptive, battery, calendar, devicepanel, keypad, lightrooms, moods, shortcuts, valueboard, webpage };
-type Body = { design?: unknown, context?: unknown, type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown, part?: unknown, value?: unknown, instance?: unknown, slot?: unknown, index?: unknown, do?: unknown, device?: unknown };
+type Body = { design?: unknown, context?: unknown, type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown, part?: unknown, value?: unknown, instance?: unknown, slot?: unknown, index?: unknown, do?: unknown, device?: unknown, own?: unknown };
+
+/** A tap's `act()`, once everything its widget shows is followed (`follow()`). */
+async function followed<T>(app: WidgetkeeperApp, body: Body, act: () => Promise<T>): Promise<T> {
+  await app.custom.follow(body?.design, body?.own ?? body?.device);
+  return act();
+}
 
 export default {
   /**
    * `design`: a design's id, `device` the widget's device (a design that works with any device). A design and what it
    * shows (`CustomWidgetService.getState()`), or `{missing: true}`; `tileShadow` rides along (`lib/tileShadow.ts`).
-   * Every route below takes `device` too.
+   * Every route below takes `device` too, and `own`, the widget's device, where `device` is a Repeater's copy's.
    */
   async getState({ homey, query }: { homey: Homey, query: Record<string, string> }) {
     const app = homey.app as WidgetkeeperApp;
@@ -39,28 +45,28 @@ export default {
   /** `{design, part, value}`: a switch, slider, stepper or choice sets its own device value (the app's token). */
   async set({ homey, body }: { homey: Homey, body: Body }) {
     const app = homey.app as WidgetkeeperApp;
-    return logged(app, 'Widget Builder set failed:', () => app.custom.setValue(requireId(body?.design, 'design'), requireId(body?.part, 'part'), body?.value, body?.slot, body?.device));
+    return logged(app, 'Widget Builder set failed:', () => followed(app, body, () => app.custom.setValue(requireId(body?.design, 'design'), requireId(body?.part, 'part'), body?.value, body?.slot, body?.device)));
   },
 
   /** `{design, part, value}`: a variable, stepper or choice sets its Homey variable (the personal API key). */
   async variable({ homey, body }: { homey: Homey, body: Body }) {
     const app = homey.app as WidgetkeeperApp;
     const [design, part] = [requireId(body?.design, 'design'), requireId(body?.part, 'part')];
-    return keyResult(app, 'Widget Builder variable failed', async () => { await app.custom.setVariable(design, part, body?.value, body?.device); });
+    return keyResult(app, 'Widget Builder variable failed', async () => { await followed(app, body, () => app.custom.setVariable(design, part, body?.value, body?.device)); });
   },
 
   /** `{design, part}`: a button starts its Flow (the personal API key). */
   async flow({ homey, body }: { homey: Homey, body: Body }) {
     const app = homey.app as WidgetkeeperApp;
     const [design, part] = [requireId(body?.design, 'design'), requireId(body?.part, 'part')];
-    return keyResult(app, 'Widget Builder Flow failed', async () => { await app.custom.startFlow(design, part, body?.device); });
+    return keyResult(app, 'Widget Builder Flow failed', async () => { await followed(app, body, () => app.custom.startFlow(design, part, body?.device)); });
   },
 
   /** `{design, part, instance}`: a button without a Flow fires *A Widget Builder button was tapped*. */
   async tap({ homey, body }: { homey: Homey, body: Body }) {
     const app = homey.app as WidgetkeeperApp;
     const instance = typeof body?.instance === 'string' ? body.instance : undefined;
-    return logged(app, 'Widget Builder tap failed:', () => app.custom.tap(requireId(body?.design, 'design'), requireId(body?.part, 'part'), instance, body?.device));
+    return logged(app, 'Widget Builder tap failed:', () => followed(app, body, () => app.custom.tap(requireId(body?.design, 'design'), requireId(body?.part, 'part'), instance, body?.device)));
   },
 
   /**
@@ -70,7 +76,7 @@ export default {
   async action({ homey, body }: { homey: Homey, body: Body }) {
     const app = homey.app as WidgetkeeperApp;
     const [design, part] = [requireId(body?.design, 'design'), requireId(body?.part, 'part')];
-    return keyResult(app, 'Widget Builder action failed', async () => { await app.custom.runAction(design, part, body?.index, body?.do, body?.device); });
+    return keyResult(app, 'Widget Builder action failed', async () => { await followed(app, body, () => app.custom.runAction(design, part, body?.index, body?.do, body?.device)); });
   },
 
   /** `design`, `part`: an image's picture from its device, `{type, data}` base64. */

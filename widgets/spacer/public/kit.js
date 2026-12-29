@@ -19,6 +19,7 @@
   const RETRY_MS = [5e3, 15e3, 30e3];
   /** A page hidden this long reads again when it's back: it may have missed realtime changes. */
   const RESUME_AFTER_MS = 30e3;
+  const AWAKE_CHECK_MS = 5e3; // how often a page looks whether it has slept (`checkAwake()`)
 
   /**
    * Flow Buttons' icons, also the icons of Days Since's tiles, Notes, Variable Presets and Media's buttons: drawn on a
@@ -230,12 +231,14 @@
       if (changed) changed();
     };
     try { Homey.on('timeformat:state', apply); } catch { /* the stored one stays */ }
-    // After the widget's own first request (asked for in this tick or its promises), which carries the load marks.
-    setTimeout(() => {
+    const ask = () => {
       try {
         Promise.resolve(Homey.api('GET', '/time-format')).then(apply, () => { /* the stored one stays */ });
       } catch { /* the stored one stays */ }
-    }, 0);
+    };
+    // After the widget's own first request (asked for in this tick or its promises), which carries the load marks.
+    setTimeout(ask, 0);
+    onReadAgain(ask); // it may have changed while the page slept
   }
 
   /**
@@ -494,6 +497,12 @@
     if (res && res.ok === false) throw Object.assign(new Error(res.reason || 'failed'), { reason: res.reason });
     return res;
   }
+
+  /**
+   * Whether a request got no answer (the web dashboards page's `No answer …`: timed out, or the connection went): the
+   * app may have done what it asked, so a widget says that, and never sends it again by itself.
+   */
+  const noAnswer = err => /^(Error: )?No answer\b/.test(String((err && err.message) || err || ''));
 
   /**
    * A temperature in `units` (`°C`, `°F`, `℃`, `F` …; none is Homey's °C) in `scale` (`c` or `f`, the app's Temperature
@@ -766,9 +775,51 @@
     };
   }
 
+  /** What this page's mounts read again after a sleep or a lost connection (`onReadAgain()`). */
+  const readers = new Set();
+  /** The last sign that this page's timers run: a gap of `RESUME_AFTER_MS` between two is a sleep. */
+  let awakeAt = Date.now();
+
+  /** Every mount on this page reads its state again; a web dashboard's page calls it once its lost connection is back. `shown`: see `onReadAgain()`. */
+  function readAgain(shown = false) {
+    awakeAt = Date.now();
+    for (const read of [...readers]) {
+      try { read(shown); } catch (e) { console.error(e); }
+    }
+  }
+
+  /**
+   * Has the page slept? Not every wall tablet says so: some switch the screen off and stop the page without a
+   * `visibilitychange`, and an interval of 5 min then only goes on where it was. Looked at every few seconds, and as a
+   * finger lands, so the read is on its way before the tap's own request.
+   */
+  function checkAwake(event) {
+    const slept = Date.now() - awakeAt >= RESUME_AFTER_MS;
+    const shown = !!event && event.type === 'visibilitychange';
+    // It reads once it shows, or once touched: a browser may still call a page hidden that someone taps.
+    if (slept && document.hidden && (!event || shown)) return;
+    if (slept) readAgain(shown);
+    else awakeAt = Date.now();
+  }
+  if (typeof document !== 'undefined') { // the icon scripts run the kit without a page
+    setInterval(() => checkAwake(), AWAKE_CHECK_MS);
+    for (const type of ['pointerdown', 'touchstart']) window.addEventListener(type, checkAwake, { capture: true, passive: true });
+    // Also as it shows again: a frozen page may never have been told it was hidden (seen in Chromium). Before the mounts' own.
+    document.addEventListener('visibilitychange', checkAwake);
+  }
+
+  /**
+   * `read(shown)` runs when the page has slept, or its connection was lost: for a mount without `wireRefresh()`.
+   * `shown`: it was the page showing again that told, which a mount may follow itself.
+   */
+  function onReadAgain(read) {
+    readers.add(read);
+  }
+
   /**
    * When a mount reads its state again, besides its first read: every `every` ms (null: the mount has its own timer), when
-   * the page is back after being hidden 30 s or more (realtime changes may have been missed meanwhile), and soon after
+   * the page is back after being hidden 30 s or more (realtime changes may have been missed meanwhile), after a sleep or
+   * a lost connection (`onReadAgain()`), and soon after
    * a failed read: the mount's load calls `failed()`, which tries again after 5, 15 and 30 s, so a busy Homey's error
    * doesn't stay until the next refresh. A refresh starts the count over; a mount with its own timer says so with
    * `restart()`. `resume: false`: the mount reads by itself when the page is back.
@@ -780,7 +831,16 @@
     let hiddenAt = document.hidden ? Date.now() : null; // a page opened in a background tab
     let tries = 0;
     let timer = null;
-    if (every) setInterval(() => { tries = 0; load(); }, every);
+    let againAt = 0;
+    const again = () => {
+      againAt = Date.now();
+      clearTimeout(timer);
+      timer = null;
+      tries = 0;
+      load();
+    };
+    if (every) setInterval(again, every);
+    onReadAgain((shown) => { if (resume || !shown) again(); });
     if (resume) document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (hiddenAt == null) hiddenAt = Date.now();
@@ -788,7 +848,7 @@
       }
       const away = hiddenAt == null ? 0 : Date.now() - hiddenAt;
       hiddenAt = null;
-      if (away >= RESUME_AFTER_MS) { tries = 0; load(); }
+      if (away >= RESUME_AFTER_MS && Date.now() - againAt > 1000) again(); // not twice: `checkAwake()` may have just now
     });
     return {
       failed() {
@@ -2273,7 +2333,7 @@
   }
 
   window.WidgetkeeperKit = {
-    applySurface, followPage, pageShown, isWebOnly, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
+    applySurface, followPage, pageShown, onReadAgain, readAgain, noAnswer, isWebOnly, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
     openVideoStream, playVideoTrack, playCameraStream, streamConnection, streamWait,
     icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, noMinusZero, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,

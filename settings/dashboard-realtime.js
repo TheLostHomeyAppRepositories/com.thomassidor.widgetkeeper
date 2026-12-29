@@ -12,8 +12,12 @@
 
     const ACK_TIMEOUT_MS = 10e3;
 
-    /** After a realtime outage this long, the frames reload: they may have missed changes (they re-read every 5 min). */
-    const STALE_AFTER_MS = 30e3;
+    /** After a realtime outage this long, other apps' widgets reload: they may have missed changes. Ours read again after any. */
+    const STALE_AFTER_MS = 60e3;
+
+    /** A page whose timers stood still this long has slept, and a socket that heard nothing this long isn't trusted after. */
+    const SLEPT_MS = 30e3;
+    const AWAKE_CHECK_MS = 5e3;
 
     /** How often an open page asks which version of the app is running. */
     const VERSION_EVERY_MS = 5 * 60e3;
@@ -22,7 +26,8 @@
 
     let socketGen = 0;
     let retryMs = 2000;
-    let lostAt = null;
+    let lostAt = null; // since when changes may have been missed
+    let heardAt = null; // when the Homey was last heard on the socket
     let activeSocket = null;
     let activeNs = null; // its `/api` namespace, once subscribed
     const otherApps = new Set(); // the other apps whose events their widgets' frames listen to
@@ -39,6 +44,7 @@
       socketGen++;
       wd.socketStarted = false;
       retryMs = 2000;
+      heardAt = null;
       if (retryTimer) clearTimeout(retryTimer);
       retryTimer = null;
       activeNs = null;
@@ -82,7 +88,7 @@
         activeNs = null;
         closeSocket(socket);
         setLive(false);
-        if (lostAt == null) lostAt = Date.now();
+        lost();
         retryTimer = setTimeout(() => { retryTimer = null; connectSocket(); }, retryMs);
         retryMs = Math.min(retryMs * 2, 60e3);
       };
@@ -90,6 +96,8 @@
         const connected = waitFor(socket, 'connect');
         socket.open();
         await connected;
+        const heard = () => { if (gen === socketGen) heardAt = Date.now(); };
+        if (socket.io.engine) socket.io.engine.on('packet', heard); // an event, or the answer to its ping every 25 s or so
         const res = await ack(socket, 'handshakeClient', { token: wd.key, homeyId: wd.setup.homeyId });
         const ns = socket.io.socket(res && res.namespace ? res.namespace : '/api');
         const uri = `homey:app:${APP_ID}`;
@@ -108,14 +116,63 @@
         for (const appId of otherApps) subscribeApp(ns, appId);
         retryMs = 2000;
         setLive(true);
+        heard();
         checkVersion();
-        if (lostAt != null && Date.now() - lostAt > STALE_AFTER_MS) wd.reloadFrames();
-        if (lostAt != null) { wd.refreshPopups(); wd.refreshDim(); dashboardsChanged(); }
+        // Subscribed again, so what the widgets read now is followed from here on: nothing falls in between.
+        if (lostAt != null) { wd.readFrames(Date.now() - lostAt > STALE_AFTER_MS); wd.refreshPopups(); wd.refreshDim(); dashboardsChanged(); }
         lostAt = null;
       } catch (err) {
         fail(err);
       }
     }
+
+    /**
+     * Changes may have been missed since the Homey was last heard, not since the loss was noticed: after a night's sleep
+     * those are hours apart, and 1.6.1, which counted from the notice, then left every widget as it was.
+     */
+    function lost() {
+      if (lostAt == null) lostAt = heardAt == null ? Date.now() : heardAt;
+    }
+
+    /** Connects now, in place of the socket there is (or its next try). Still shown as live until this one fails. */
+    function reconnect() {
+      if (!wd.socketStarted) return;
+      clearTimeout(retryTimer);
+      retryTimer = null;
+      retryMs = 2000;
+      lost();
+      activeNs = null;
+      const old = activeSocket;
+      connectSocket(); // the old one's end no longer counts
+      if (old) closeSocket(old);
+    }
+
+    /** A tap while the connection is down: the next try is now, not up to a minute away. */
+    function hurry() {
+      if (retryTimer) reconnect();
+    }
+
+    // ---- After a sleep: a socket may be dead without knowing for a minute, as its own pings stood still too -------------
+
+    let awakeAt = Date.now();
+
+    /**
+     * Has the page slept (its timers stood still, or it was hidden)? Then a socket that hasn't heard the Homey since is
+     * replaced at once. Looked at every few seconds, when the page shows, and on every message of a widget's frame, so
+     * a first tap finds it on its way. `touched`: someone is there, also where the browser still calls the page hidden.
+     */
+    function checkAwake(touched = false) {
+      const now = Date.now();
+      const slept = now - awakeAt >= SLEPT_MS;
+      if (document.hidden && !touched) return; // from the last time it showed
+      awakeAt = now;
+      if (slept && !(heardAt != null && now - heardAt < SLEPT_MS)) reconnect();
+    }
+    setInterval(() => checkAwake(), AWAKE_CHECK_MS);
+    document.addEventListener('visibilitychange', () => checkAwake());
+    window.addEventListener('pointerdown', () => checkAwake(true), { capture: true, passive: true });
+    // Its Wi-Fi is back: no waiting for the next try (up to a minute away).
+    window.addEventListener('online', () => { if (!wd.live || lostAt != null) reconnect(); });
 
     function setLive(on) {
       wd.live = on;
@@ -258,6 +315,6 @@
       listeners.get(k).add(dashboardsChanged);
     }
 
-    Object.assign(wd, { connectSocket, listenerKey, listenToApp, setLive, stopSocket });
+    Object.assign(wd, { checkAwake, connectSocket, hurry, listenerKey, listenToApp, setLive, stopSocket });
   });
 })();
