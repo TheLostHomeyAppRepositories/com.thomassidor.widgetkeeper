@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAX_ICON_PICTURE } from '../lib/iconPicture.js';
 import { readFileSync } from 'node:fs';
 import { OWN_APP_ID } from '../lib/widgetSettings.js';
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
@@ -1016,6 +1017,18 @@ describe('CustomWidgetService: any device, Repeaters and ready-mades (2026-11-24
       expect(readPart(part('t', 'text', { deviceIcon: true }))).not.toHaveProperty('deviceIcon');
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps a picture of the user's own as an icon, a component's and a rule's (wk-159)", () => {
+    const icon = 'data:image/webp;base64,AAAA';
+    const rule = { op: 'is', value: 'on', look: 'same', icon, iconTint: true };
+    expect(readPart(part('b', 'switch', { slot: 'l1:onoff', icon, iconTint: true, rules: [rule] }))).toMatchObject({ icon, iconTint: true, rules: [rule] });
+    expect(readPart(part('b', 'switch', { icon }))).not.toHaveProperty('iconTint');
+    expect(readPart(part('b', 'switch', { icon: 'star', iconTint: true }))).not.toHaveProperty('iconTint'); // a built-in icon always takes it
+    expect(readPart(part('t', 'text', { icon, iconTint: true }))).toMatchObject({ icon: null });
+    for (const bad of ['data:image/svg+xml;base64,AAAA', 'data:image/png;base64,AA"', `data:image/png;base64,${'A'.repeat(MAX_ICON_PICTURE)}`]) {
+      expect(readPart(part('b', 'switch', { icon: bad, iconTint: true }))).toMatchObject({ icon: null });
     }
   });
 

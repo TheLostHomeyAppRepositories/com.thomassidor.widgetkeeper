@@ -1615,6 +1615,8 @@
     "builderNoIcon": "Bez ikony",
     "builderChange": "Zmień",
     "builderIconHint": "Bez ikony wartość urządzenia pokazuje własną.",
+    "builderIconTint": "Użyj koloru komponentu",
+    "builderIconTintHint": "Dla jednokolorowego obrazu na przezroczystym tle. Po wyłączeniu zachowuje własne kolory.",
     "builderIconGrow": "Dopasuj do pola",
     "builderDeviceIcon": "Własna ikona urządzenia",
     "builderDeviceIconHint": "Jak w aplikacji Homey, zamiast ikony wartości. Wybrana ikona ma pierwszeństwo.",

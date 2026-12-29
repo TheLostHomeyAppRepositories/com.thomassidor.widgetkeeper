@@ -1615,6 +1615,8 @@
     "builderNoIcon": "Kein Symbol",
     "builderChange": "Ändern",
     "builderIconHint": "Ohne Symbol zeigt ein Gerätewert sein eigenes.",
+    "builderIconTint": "Farbe der Komponente verwenden",
+    "builderIconTintHint": "Für ein einfarbiges Bild auf transparentem Hintergrund. Aus: Es behält seine eigenen Farben.",
     "builderIconGrow": "An Feld anpassen",
     "builderDeviceIcon": "Das eigene Symbol des Geräts",
     "builderDeviceIconHint": "Wie in der Homey-App, statt des Symbols des Werts. Ein gewähltes Symbol hat Vorrang.",

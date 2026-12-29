@@ -1,7 +1,7 @@
 /*
  * The web dashboards page — icons of the user's choice: the web dashboards' own name and icon, shown in the front page's
  * title, and a dashboard's optional icon. An icon is either the id of one of the icon settings' icons or a picture the
- * user uploaded, shrunk here and stored as a data URL (`iconOf()` in lib/WebDashboardService.ts). A part of the page
+ * user uploaded, shrunk here and stored as a data URL (`isIconPicture()` in lib/iconPicture.ts). A part of the page
  * (settings/dashboard.js): mountWebDashboards() runs it once with `wd`. Plain browser JS (served as-is).
  */
 (function () {
@@ -9,7 +9,7 @@
 
   /** The largest a picture is kept at, then smaller until it fits `MAX_PICTURE`: at 48 px even a PNG always does. */
   const PICTURE_SIZES = [96, 64, 48];
-  const MAX_PICTURE = 16000; // MAX_ICON_PICTURE in lib/WebDashboardService.ts
+  const MAX_PICTURE = 16000; // MAX_ICON_PICTURE in lib/iconPicture.ts
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   window.WidgetkeeperWeb.part('icons', (wd) => {
@@ -19,11 +19,17 @@
     const isIconPicture = (value) => typeof value === 'string' && value.startsWith('data:image/');
     const knownIcon = (value) => typeof value === 'string' && Object.prototype.hasOwnProperty.call(KIT_ICONS, value);
 
-    /** A chosen icon, `span.wd-chosen-icon` with a picture or the glyph in the text's colour; null for none or one no longer known. */
-    function iconNode(value) {
+    /**
+     * A chosen icon, `span.wd-chosen-icon` with a picture (`tint`: its shape in the text's colour) or the glyph in the
+     * text's colour; null for none or one no longer known.
+     */
+    function iconNode(value, { tint = false } = {}) {
       if (!isIconPicture(value) && !knownIcon(value)) return null;
       const node = el('span', 'wd-chosen-icon');
-      if (isIconPicture(value)) {
+      if (isIconPicture(value) && tint) {
+        node.classList.add('tint');
+        window.WidgetkeeperKit.setMask(node, value, '--wd-mask');
+      } else if (isIconPicture(value)) {
         const img = el('img');
         img.src = value;
         img.alt = '';
@@ -62,7 +68,34 @@
       if (favicon.getAttribute('href') !== href) favicon.setAttribute('href', href);
     }
 
-    /** A file as an icon: a small WebP (a PNG where the browser can't write WebP) data URL. Rejects what isn't a picture. */
+    /**
+     * What a picture's pixels (RGBA) say: `empty`, nothing drawn, and `mono`, one colour on a transparent background, as
+     * most icon files are: such a one can take a component's colour. Half-transparent pixels are the shape's soft edge,
+     * whose colour isn't exact.
+     */
+    function lookAt(pixels) {
+      const [lo, hi] = [[255, 255, 255], [0, 0, 0]];
+      let clear = 0;
+      let drawn = 0;
+      let solid = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] > 8) drawn++;
+        if (pixels[i + 3] < 32) clear++;
+        if (pixels[i + 3] < 200) continue;
+        solid++;
+        for (let c = 0; c < 3; c++) {
+          lo[c] = Math.min(lo[c], pixels[i + c]);
+          hi[c] = Math.max(hi[c], pixels[i + c]);
+        }
+      }
+      const some = pixels.length / 4 / 20; // a twentieth of it: more than a photo's rounded corners
+      return { empty: !drawn, mono: clear > some && solid > 0 && hi.every((v, c) => v - lo[c] <= 32) };
+    }
+
+    /**
+     * A file as an icon: `data`, a small WebP (a PNG where the browser can't write WebP) data URL, and whether it's
+     * `mono` (`lookAt()`). Rejects what isn't a picture, or comes out empty.
+     */
     async function pictureIcon(file) {
       const url = URL.createObjectURL(file);
       try {
@@ -76,9 +109,12 @@
           const canvas = /** @type {HTMLCanvasElement} */ (el('canvas'));
           canvas.width = Math.max(1, Math.round(width * scale));
           canvas.height = Math.max(1, Math.round(height * scale));
-          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const { empty, mono } = lookAt(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+          if (empty) throw new Error('Nothing drawn');
           const data = canvas.toDataURL('image/webp', 0.85);
-          if (data.length <= MAX_PICTURE) return data;
+          if (data.length <= MAX_PICTURE) return { data, mono };
         }
         throw new Error('Too large');
       } finally {
@@ -101,12 +137,12 @@
 
     /**
      * The picker, a dialog: no icon (`noneLabel`), a picture of the user's own, a search and the icons. `picked(value)`
-     * gets the id or data URL, or null for none.
+     * gets the id or data URL, or null for none; for a picture also `{mono}`, whether it's one colour (`lookAt()`).
      */
     function pickIcon({ value, noneLabel, picked }) {
       const { d, body } = wd.dialog(t('iconChoose'));
       d.classList.add('wd-iconpick-dialog');
-      const choose = (v) => { d.close(); picked(v); };
+      const choose = (v, ...about) => { d.close(); picked(v, ...about); };
 
       const none = button('wd-btn', noneLabel, () => choose(null));
       if (!value) none.setAttribute('aria-current', 'true');
@@ -125,7 +161,8 @@
         status.textContent = '';
         status.hidden = true;
         try {
-          choose(await pictureIcon(file.files[0]));
+          const { data, mono } = await pictureIcon(file.files[0]);
+          choose(data, { mono });
         } catch (e) {
           status.textContent = t('iconBad');
           status.hidden = false;

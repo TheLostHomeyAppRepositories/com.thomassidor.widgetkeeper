@@ -216,6 +216,7 @@ a.wd-nav-row:hover, button.wd-nav-row:hover { background: color-mix(in srgb, var
 .wd-chosen-icon { display: inline-block; flex: none; width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
 .wd-nav-row .wd-chosen-icon { margin-right: 0; }
 .wd-chosen-icon img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+.wd-chosen-icon.tint { background: currentColor; -webkit-mask: var(--wd-mask) center / contain no-repeat; mask: var(--wd-mask) center / contain no-repeat; }
 .wd-chosen-icon svg, .wd-iconpick-item svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .wd-chosen-icon svg .filled, .wd-iconpick-item svg .filled { fill: currentColor; stroke: none; }
 .wd-dashicon-pick { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; }
