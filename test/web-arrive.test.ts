@@ -15,7 +15,7 @@ const HEIGHTS = 'widgetkeeper.web.heights';
 const TOGETHER = 'widgetkeeper.web.together';
 const clock = (id: string, extra: object = {}) => ({ id, type: 'clock', title: '', settings: {}, deviceIds: [], ...extra });
 const HALL = { id: 'hall', name: 'Hall', columns: [[clock('a'), clock('b')], [clock('c')]] };
-const PAGED = { id: 'paged', name: 'Paged', columns: [[clock('a')], [clock('b'), clock('c')]], pages: [{ id: 'p1', name: 'One', columns: 1 }, { id: 'p2', name: 'Two', columns: 1 }] };
+const PAGED = { id: 'paged', name: 'Paged', columns: [[clock('a')], [clock('b'), clock('c')]], pages: [{ id: 'p1', columns: 1 }, { id: 'p2', columns: 1 }] };
 
 const root = () => document.getElementById('app')!;
 const held = () => root().classList.contains('wd-hold');
@@ -155,15 +155,15 @@ describe('Show everything at once', () => {
       expect(held()).toBe(true);
       ready('a');
       expect(held()).toBe(false);
-      const tab = (name: string) => [...document.querySelectorAll<HTMLElement>('.wd-page-tab')].find(x => x.textContent === name)!.click();
-      tab('Two');
+      const page = (n: number) => document.querySelectorAll<HTMLElement>('.wd-dot')[n - 1].click();
+      page(2);
       expect(held()).toBe(true);
       ready('b');
       await pass(1500); // c never says a word
       expect(held()).toBe(false);
-      tab('One');
+      page(1);
       expect(held()).toBe(false);
-      tab('Two');
+      page(2);
       expect(held()).toBe(false);
     });
 

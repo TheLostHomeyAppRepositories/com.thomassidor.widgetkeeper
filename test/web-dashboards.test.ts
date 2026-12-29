@@ -1475,9 +1475,9 @@ describe('web dashboards: pages', () => {
 
   it('keeps every page\'s columns in one list, and each page\'s count', () => {
     const { web } = setup();
-    const d = web.save({ id: 'd', name: 'Tablet', columns: [[clock('a')], [clock('b')], [clock('c')]], pages: [{ id: 'p1', name: ' Home ', columns: 2, extra: 1 }, { id: 'p2', name: '', columns: 1 }] });
+    const d = web.save({ id: 'd', name: 'Tablet', columns: [[clock('a')], [clock('b')], [clock('c')]], pages: [{ id: 'p1', columns: 2 }, { id: 'p2', columns: 1 }] });
     expect(ids(d)).toEqual([['a'], ['b'], ['c']]);
-    expect(d.pages).toEqual([{ id: 'p1', name: 'Home', columns: 2 }, { id: 'p2', name: '', columns: 1 }]);
+    expect(d.pages).toEqual([{ id: 'p1', columns: 2 }, { id: 'p2', columns: 1 }]);
     expect(web.save(d)).toEqual(d);
   });
 
@@ -1485,7 +1485,7 @@ describe('web dashboards: pages', () => {
     const { web } = setup();
     const plain = web.save({ id: 'd', name: 'Hall', columns: [[clock('a', { span: 2 })], []] });
     expect(plain).not.toHaveProperty('pages');
-    expect(web.save({ ...plain, pages: [{ id: 'p1', name: 'x', columns: 2 }] })).toEqual(plain);
+    expect(web.save({ ...plain, pages: [{ id: 'p1', columns: 2 }] })).toEqual(plain);
     expect(web.save({ ...plain, pages: 'x' })).toEqual(plain);
     expect(web.save({ id: 'e', name: '', columns: Array.from({ length: 8 }, () => []) }).columns).toHaveLength(6);
   });
@@ -1493,19 +1493,19 @@ describe('web dashboards: pages', () => {
   it('takes six columns on each page, losing no widget to counts that do not add up', () => {
     const { web } = setup();
     const columns = Array.from({ length: 16 }, (_, i) => [clock(`w${i}`)]);
-    const d = web.save({ id: 'd', name: '', columns, pages: [{ id: 'p', name: '', columns: 8 }, { id: 'p', name: '', columns: 1 }] });
+    const d = web.save({ id: 'd', name: '', columns, pages: [{ id: 'p', columns: 8 }, { id: 'p', columns: 1 }] });
     expect(d.pages!.map(p => p.columns)).toEqual([6, 6]);
     expect(new Set(d.pages!.map(p => p.id)).size).toBe(2);
     expect(ids(d)[5]).toEqual(['w5', 'w6', 'w7']);
     expect(ids(d)[11]).toEqual(['w13', 'w14', 'w15']);
-    const short = web.save({ id: 'e', name: '', columns: [[clock('a')]], pages: [{ id: 'p1', name: '', columns: 0 }, { id: '!', name: '', columns: 3 }, { id: 'p3', name: '', columns: 'x' }] });
+    const short = web.save({ id: 'e', name: '', columns: [[clock('a')]], pages: [{ id: 'p1', columns: 0 }, { id: '!', columns: 3 }, { id: 'p3', columns: 'x' }] });
     expect(ids(short)).toEqual([['a'], [], []]);
     expect(short.pages!.map(p => p.id)).toEqual(['p1', 'page2', 'p3']);
   });
 
   it('ends a wide widget at its page\'s last column, copied to one too', () => {
     const { web } = setup();
-    const d = web.save({ id: 'd', name: '', columns: [[], [clock('a', { span: 3, at: [1, 1] })], [], []], pages: [{ id: 'p1', name: '', columns: 3 }, { id: 'p2', name: '', columns: 1 }] });
+    const d = web.save({ id: 'd', name: '', columns: [[], [clock('a', { span: 3, at: [1, 1] })], [], []], pages: [{ id: 'p1', columns: 3 }, { id: 'p2', columns: 1 }] });
     expect(d.columns[1][0].span).toBe(2);
     const from = web.save({ id: 'e', name: '', columns: [[clock('wide', { span: 3 })], [], []] });
     const { dashboard } = web.copyWidget(from.id, 'wide', 'd', 2);
@@ -1519,15 +1519,15 @@ describe('web dashboards: pages', () => {
     const from = web.save({ id: 'from', name: 'Kitchen', columns: [[clock('a'), clock('b')]] });
     await tileNames.set('web-from-a', 'x', 'Lamp');
     const res = await api.postWebDashboardPages({ homey, params: { id: to.id }, body: { from: from.id } });
-    expect(res.dashboard.pages).toEqual([{ id: expect.any(String), name: '', columns: 2 }, { id: res.page, name: 'Kitchen', columns: 1 }]);
+    expect(res.dashboard.pages).toEqual([{ id: expect.any(String), columns: 2 }, { id: res.page, columns: 1 }]);
     const [a, b] = res.dashboard.columns[2];
     expect(a.id).not.toBe('a');
     expect(b.id).toBe('b');
     expect(tileNames.get(`web-to-${a.id}`)).toMatchObject({ names: { x: 'Lamp' } });
     expect(web.list().find(d => d.id === 'from')).toEqual(from);
-    // One that has pages gives them all, with their names.
+    // One that has pages gives them all.
     const more = web.addPages('from', 'to');
-    expect(more.dashboard.pages!.map(p => p.name)).toEqual(['', '', 'Kitchen']);
+    expect(more.dashboard.pages!.map(p => p.columns)).toEqual([1, 2, 1]);
     expect(new Set(more.dashboard.columns.flat().map(w => w.id)).size).toBe(5);
   });
 
@@ -1545,7 +1545,7 @@ describe('web dashboards: pages', () => {
 
   it('keeps the pages through a duplicate, a backup and a restore', () => {
     const { web } = setup();
-    const d = web.save({ id: 'd', name: 'Tablet', columns: [[clock('a')], [clock('b')]], pages: [{ id: 'p1', name: 'Home', columns: 1 }, { id: 'p2', name: 'Energy', columns: 1 }] });
+    const d = web.save({ id: 'd', name: 'Tablet', columns: [[clock('a')], [clock('b')]], pages: [{ id: 'p1', columns: 1 }, { id: 'p2', columns: 1 }] });
     expect(web.duplicate('d').dashboard).toMatchObject({ pages: d.pages, columns: d.columns });
     const file = JSON.parse(JSON.stringify(web.backup(['d'])));
     web.remove('d');

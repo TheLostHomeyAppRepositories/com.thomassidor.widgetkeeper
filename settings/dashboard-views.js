@@ -72,7 +72,7 @@
       if (wd.dismissUndo) wd.dismissUndo();
       if (wd.clearSaveProblem) wd.clearSaveProblem();
       setTitle(null);
-      root.classList.remove('editing');
+      root.classList.remove('editing', 'docked');
       root.textContent = '';
       wd.current = null;
       wd.waiting = null;
@@ -552,8 +552,7 @@
       const title = el('span', 'wd-bar-title', d.name || t('untitled'));
       const mark = wd.iconNode(d.icon);
       if (mark) title.prepend(mark);
-      const paged = LAYOUT.pagesOf(d).length > 1;
-      const items = [wd.navGroup(), title, ...(paged ? [wd.pageTabs()] : []), el('span', 'wd-spacer'), liveNote()];
+      const items = [wd.navGroup(), title, el('span', 'wd-spacer'), liveNote()];
       // Safari on an iPad only has the webkit-prefixed calls.
       const doc = /** @type {any} */ (document.documentElement);
       const page = /** @type {any} */ (document);
@@ -583,7 +582,6 @@
       items.push(edit);
       const node = bar(...items);
       node.classList.add('wd-bar-view');
-      node.classList.toggle('paged', paged);
       return node;
     }
 
@@ -786,7 +784,7 @@
       // The end of the bar stays together when a narrow window wraps it.
       const end = el('span', 'wd-bar-end');
       end.append(remove, done);
-      const b = bar(iconPick, name, el('span', 'wd-bar-rule'), cols, widthPick, themePick, bgPick, codePick, wd.syncPill(d), end, wd.pageStrip());
+      const b = bar(iconPick, name, el('span', 'wd-bar-rule'), cols, widthPick, themePick, bgPick, codePick, wd.syncPill(d), end);
       stepColumns(b);
       return b;
     }

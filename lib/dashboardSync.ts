@@ -48,11 +48,11 @@ export type MergeResult = {
 const MAX_WEB_COLUMNS = 6; // on a page
 
 /** A page of a web dashboard: the next `columns` of its columns. */
-export type WebPage = { id: string, name: string, columns: number };
+export type WebPage = { id: string, columns: number };
 
 /** Each column's page id, '' for a dashboard without pages. */
 export function columnPages(d: { columns: unknown[], pages?: unknown }): string[] {
-  const pages = Array.isArray(d.pages) && d.pages.length ? d.pages as WebPage[] : [{ id: '', name: '', columns: d.columns.length }];
+  const pages = Array.isArray(d.pages) && d.pages.length ? d.pages as WebPage[] : [{ id: '', columns: d.columns.length }];
   const of = pages.flatMap(p => Array.from({ length: p.columns }, () => p.id));
   return d.columns.map((_, c) => of[c] ?? pages[pages.length - 1].id);
 }
@@ -323,7 +323,6 @@ export function toWeb(d: WebSyncDashboard, view: SyncView, opaque: Opaque<WebSyn
     const w = view.widgets[key];
     return { ...(before.get(key) ?? {}), id: key, type: w.type, title: w.title, settings: clone(w.settings), deviceIds: [...w.deviceIds] };
   };
-  const named = Array.isArray(d.pages) ? d.pages as WebPage[] : [];
   const pageOf = regroup(d, view.columns);
   const columns: WebSyncWidget[][] = [];
   const pages: WebPage[] = [];
@@ -331,7 +330,7 @@ export function toWeb(d: WebSyncDashboard, view: SyncView, opaque: Opaque<WebSyn
     let own = view.columns.filter((_, c) => pageOf[c] === id).map(c => c.map(widget));
     if (own.length > MAX_WEB_COLUMNS) own = [...own.slice(0, MAX_WEB_COLUMNS - 1), own.slice(MAX_WEB_COLUMNS - 1).flat()];
     columns.push(...own);
-    pages.push({ id, name: named.find(p => p.id === id)?.name ?? '', columns: own.length });
+    pages.push({ id, columns: own.length });
   }
   const { pages: _, ...rest } = d;
   return { ...rest, name: view.name, columns: putBack(columns, opaque, w => w.id), ...(pages.length > 1 ? { pages } : {}) };
@@ -526,16 +525,8 @@ export function mergeEdits(base: WebSyncDashboard, mine: WebSyncDashboard, store
     if (value !== undefined) out[field] = clone(value);
   }
 
-  // The pages and their columns came with the layout; their names one by one.
+  // The pages and their columns came with the layout.
   const ids = [...new Set(pageOf)];
-  const nameIn = (d: WebSyncDashboard, id: string) => (Array.isArray(d.pages) ? (d.pages as WebPage[]).find(p => p.id === id)?.name : undefined);
-  if (ids.length > 1) {
-    out.pages = ids.map((id): WebPage => {
-      const [was, own, theirs] = [nameIn(base, id), nameIn(mine, id), nameIn(stored, id)];
-      const ownChanged = own !== undefined && own !== was;
-      if (ownChanged && theirs !== undefined && theirs !== was && own !== theirs) conflicts.push('pages');
-      return { id, name: (ownChanged ? own : theirs ?? own) ?? '', columns: pageOf.filter(p => p === id).length };
-    });
-  }
+  if (ids.length > 1) out.pages = ids.map((id): WebPage => ({ id, columns: pageOf.filter(p => p === id).length }));
   return { dashboard: out, conflicts };
 }

@@ -49,8 +49,8 @@ body { margin: 0; color: var(--wd-text); font-size: var(--homey-font-size-defaul
 .wd-kiosk:not(.wd-kiosk-nav) .wd-nav-toggle, .wd-kiosk:not(.wd-kiosk-nav) .wd-nav-group, .wd-kiosk .wd-bar-view .wd-bar-title, .wd-kiosk .wd-bar-view .wd-bar-edit,
 .wd-kiosk .wd-bar-view .wd-full-toggle { display: none; }
 .wd-kiosk .wd-bar-view { position: static; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.wd-kiosk.wd-online:not(.wd-kiosk-nav) .wd-bar-view:not(.paged) { display: none; } /* a dashboard with pages keeps its tabs */
-.wd-kiosk .wd-bar-view:not(.paged) ~ .wd-grid { padding-top: 16px; }
+.wd-kiosk.wd-online:not(.wd-kiosk-nav) .wd-bar-view { display: none; }
+.wd-kiosk .wd-bar-view ~ .wd-grid { padding-top: 16px; }
 /* `?scale=`: a dashboard's widgets drawn larger or smaller, but not in the editor. A transform, as `zoom` leaves the
    frames' content alone in some browsers: the grid is laid out in the page's width divided by the scale, so its columns
    fill the page. `fitScale()` (dashboard-editing.js) sets the margin under it, which the flow root keeps inside. */
@@ -171,32 +171,39 @@ a.wd-nav-row:hover, button.wd-nav-row:hover { background: color-mix(in srgb, var
 .wd-bar-front .wd-live, .wd-bar-view .wd-live { flex: none; white-space: nowrap; }
 @media (max-width: 480px) { .wd-bar-view .wd-live, .wd-bar-front .wd-live { width: 8px; overflow: hidden; } } /* its dot alone, so the name has the room */
 @media (max-width: 520px) { .wd-bar-front .wd-logo:not(.own) { display: none; } .wd-bar-front .wd-brand { font-size: var(--homey-font-size-default, 17px); line-height: 24px; } }
-/* The pages of a dashboard as tabs, a row that scrolls: after the title, and on a phone under it. */
-.wd-pages { flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.wd-pages::-webkit-scrollbar { display: none; }
-.wd-page-tab {
-  -webkit-appearance: none; appearance: none; flex: none; max-width: 220px; height: 36px; margin: 0; padding: 0 14px; border: 0; border-radius: 18px; cursor: pointer;
-  background: transparent; color: var(--wd-muted); font-family: inherit; font-size: 15px; line-height: 20px; font-weight: 500;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/* A dashboard's pages (settings/dashboard-pages.js): dots at the bottom of the window, over the widgets, which get room
+   under them; in the editor with Add page and a bin. A button is larger than its dot, for a finger. */
+.wd-dock {
+  position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 7; transform: translateX(-50%); box-sizing: border-box;
+  max-width: calc(100% - 16px); display: flex; align-items: center; padding: 0 6px; border-radius: 22px; color: var(--wd-text);
+  background: color-mix(in srgb, var(--wd-bg) 84%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
-.wd-page-tab:hover { color: var(--wd-text); }
-.wd-page-tab.on { color: var(--wd-text); background: color-mix(in srgb, var(--wd-text) 12%, transparent); }
-.wd-page-tab:focus-visible { outline: 2px solid var(--wd-accent); outline-offset: -2px; }
-.wd-bar-view.paged > .wd-bar-title { flex: 0 1 auto; margin-right: 8px; }
-.wd-bar-view.paged > .wd-pages { flex: 0 1 auto; }
-@media (max-width: 720px) {
-  .wd-bar-view.paged { flex-wrap: wrap; }
-  .wd-bar-view.paged > .wd-bar-title { flex: 1 1 0; }
-  .wd-bar-view.paged > .wd-spacer { flex: 0 0 0; }
-  .wd-bar-view.paged > .wd-pages { order: 1; flex: 1 0 100%; }
+.wd-nav-pinned .wd-dock { left: calc(50% + 130px); max-width: calc(100% - 276px); }
+.wd-dock.editing { padding: 4px; background: var(--wd-raised); box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
+.wd-dots { display: flex; min-width: 0; }
+.wd-dot {
+  -webkit-appearance: none; appearance: none; flex: 0 1 auto; width: 24px; min-width: 14px; height: 32px; margin: 0; padding: 0; border: 0; background: none; color: inherit;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
-/* The editor's row of pages, under its other controls. */
-.wd-pagestrip { order: 1; flex: 1 0 100%; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.wd-page-tools { display: inline-flex; align-items: center; gap: 4px; }
-.wd-page-tools .wd-icon:disabled { opacity: .3; cursor: default; }
-.wd-bar .wd-page-name { width: 160px; min-height: 36px; padding: 6px 12px; border-radius: 18px; font-size: 16px; line-height: 22px; }
-.wd-page-add svg { width: 16px; height: 16px; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-@media (max-width: 720px) { .wd-pagestrip.paged .wd-page-add .wd-bar-label { display: none; } .wd-pagestrip.paged .wd-page-add svg { margin-right: 0; } }
+.wd-dot::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .32; transition: opacity .2s, transform .15s; }
+.wd-dot:hover::before { opacity: .6; }
+.wd-dot.on::before { opacity: 1; }
+.wd-dot:focus-visible { outline: 2px solid var(--wd-accent); outline-offset: -4px; border-radius: 12px; }
+.wd-dock.editing .wd-dot { height: 36px; touch-action: none; }
+.wd-dock.editing .wd-dots { padding-left: 6px; }
+.wd-dot.dragged::before { transform: scale(1.6); opacity: 1; }
+.wd-dock .wd-icon { color: var(--wd-text); }
+.wd-dock .wd-icon:disabled { opacity: .3; cursor: default; }
+.wd-dock .wd-bar-delete.armed { color: #FFFFFF; }
+.wd-dock .armed[data-armed]::after { right: 0; top: auto; bottom: calc(100% + 10px); transform: none; } /* above it: beside it are the dots */
+.wd-dock-add {
+  -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; margin: 0; padding: 0 14px 0 10px; border: 0; border-radius: 18px;
+  background: none; color: inherit; font-family: inherit; font-weight: 500; font-size: var(--homey-font-size-small, 14px); line-height: 20px; white-space: nowrap; cursor: pointer;
+}
+.wd-dock-add svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.wd-dock-add:hover, .wd-dock-add:focus-visible { background: color-mix(in srgb, var(--wd-text) 10%, transparent); }
+.wd.docked > .wd-grid:not(.off), .wd.docked > .wd-grid.peek { padding-bottom: 68px; }
+.wd.docked ~ .wd-toast { bottom: 68px; }
 .wd-page-list { display: flex; flex-direction: column; gap: 8px; }
 /* The front page's title: the app icon (the logomark in white on the brand colour, #2A1958, as Homey shows the app)
    and the name. */
@@ -587,6 +594,13 @@ textarea.wd-input { width: 100%; resize: vertical; }
   position: absolute; top: 0; left: 0; right: 0; height: 0; margin: 0; padding-top: 0; padding-bottom: 0; overflow: hidden;
   visibility: hidden; pointer-events: none;
 }
+/* One page sliding out as another slides in: the one that isn't the page's own shows beside it (`top` is set to the grid's). */
+.wd-grid.off.peek { height: auto; padding-top: 8px; overflow: visible; visibility: visible; }
+.wd-kiosk .wd-bar-view ~ .wd-grid.off.peek { padding-top: 16px; }
+.wd-grid.wd-slide { transition: transform .28s cubic-bezier(.22, .8, .3, 1); }
+/* What's past the edge isn't scrolled to. `clip`, on this and not the page: `hidden` there put the page's scroll back to the top.
+   A browser without it could scroll sideways only by a drag, which `touch-action` keeps. */
+.wd-sliding .wd { overflow-x: clip; }
 /* Show everything at once (`holdGrid()`, settings/dashboard-frames.js): the grid is laid out and loads unseen, as a frame
    with `display: none` wouldn't. A ring says it's on its way, once that takes a while. */
 .wd-hold > .wd-grid { opacity: 0; pointer-events: none; }
@@ -1977,7 +1991,8 @@ html:not(.homey-dark-mode) .wdb-src.gone { color: #A85700; }
   .wd-nav-group-rule { background: rgb(var(--wd-text-rgb) / .14); }
   .wd-nav-row[aria-current="page"], .wd-nav-row[aria-current="page"]:hover, .wd-iconpick-item[aria-current], .wd-iconpick-dialog .wd-btn[aria-current],
   .wd-tab.on, .wd-tab.on:hover { background: rgb(var(--wd-accent-rgb) / .16); }
-  .wd-page-tab.on { background: rgb(var(--wd-text-rgb) / .12); }
+  .wd-dock { background: var(--wd-bg); }
+  .wd-dock-add:hover, .wd-dock-add:focus-visible { background: rgb(var(--wd-text-rgb) / .1); }
   .wd-nav-tinted .wd-nav-row[aria-current="page"], .wd-nav-tinted .wd-nav-row[aria-current="page"]:hover { background: rgb(var(--wd-text-rgb) / .14); }
   .wd-icon:hover, .wd-icon:focus-visible, .wd-step:hover:not(:disabled), .wd-tool:hover:not(:disabled), .wd-tool:focus-visible { background: rgb(var(--wd-text-rgb) / .1); }
   .wd-btn.armed { background: linear-gradient(rgb(var(--wd-red-rgb) / .18), rgb(var(--wd-red-rgb) / .18)), var(--wd-raised); }

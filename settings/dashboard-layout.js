@@ -122,10 +122,10 @@
     function covers(o, k) { return k > o.c && k < o.c + o.span; }
   }
 
-  /** A dashboard's pages, `{id, name, columns: [[…]]}`; without pages, one without an id. */
+  /** A dashboard's pages, `{id, columns: [[…]]}`; without pages, one without an id. */
   function pagesOf(d) {
     const columns = d.columns && d.columns.length ? d.columns : [[]];
-    if (!Array.isArray(d.pages) || d.pages.length < 2) return [{ id: '', name: '', columns }];
+    if (!Array.isArray(d.pages) || d.pages.length < 2) return [{ id: '', columns }];
     if (Array.isArray(d.pages[0].columns)) return d.pages; // being edited
     let from = 0;
     return d.pages.map((p, i) => {

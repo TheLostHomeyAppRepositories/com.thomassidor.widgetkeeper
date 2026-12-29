@@ -14,22 +14,23 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const clock = (id: string, extra: Record<string, unknown> = {}) => ({ id, type: 'clock', title: '', settings: {}, deviceIds: [], ...extra });
 const THREE = {
   id: 'hall', name: 'Hall', columns: [[clock('a')], [clock('b')], [clock('c')], [clock('d')]],
-  pages: [{ id: 'p1', name: 'Home', columns: 2 }, { id: 'p2', name: 'Energy', columns: 1 }, { id: 'p3', name: '', columns: 1 }],
+  pages: [{ id: 'p1', columns: 2 }, { id: 'p2', columns: 1 }, { id: 'p3', columns: 1 }],
 };
 
 let web: WebDashboardService;
 const app = () => document.getElementById('app')!;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
-const tabs = () => all('.wd-page-tab');
-const tab = (name: string) => tabs().find(x => x.textContent === name)!;
-const shown = () => tabs().find(x => x.classList.contains('on'))?.textContent;
+const dots = () => all('.wd-dot');
+const dot = (n: number) => dots()[n - 1];
+/** Which page the dots say it is, from 1. */
+const shown = () => dots().findIndex(x => x.classList.contains('on')) + 1;
 const grids = () => all('.wd-grid');
 const grid = () => all('.wd-grid:not(.off)')[0];
 /** The widgets on a grid by their frames' instances. */
 const widgets = (g: ParentNode) => [...g.querySelectorAll('iframe')].map(f => /widgetInstanceId=web-[a-z]+-(\w+)/.exec(f.getAttribute('src') || '')?.[1]);
 const labelled = (label: string, within = '') => all(`${within} button`).find(x => (x.getAttribute('aria-label') || x.textContent) === label)!;
-/** The bin beside the page's name, tapped twice. */
-const removePage = () => { const bin = document.querySelector<HTMLElement>('.wd-page-tools .wd-bar-delete')!; bin.click(); bin.click(); };
+/** The bin after the dots, tapped twice. */
+const removePage = () => { const bin = document.querySelector<HTMLElement>('.wd-dock .wd-bar-delete')!; bin.click(); bin.click(); };
 const stored = (id = 'hall') => JSON.parse(JSON.stringify(web.list().find(d => d.id === id)));
 
 async function open(dashboards: any[], hash: string) {
@@ -96,10 +97,11 @@ afterEach(() => {
 });
 
 describe('a dashboard with pages, viewed', () => {
-  it('shows its first page with a tab for each, one without a name numbered', async () => {
+  it('shows its first page with a dot for each at the bottom, named by its number', async () => {
     await open([THREE], '#/d/hall');
-    expect(tabs().map(x => x.textContent)).toEqual(['Home', 'Energy', 'Page 3']);
-    expect(shown()).toBe('Home');
+    expect(dots().map(x => x.getAttribute('aria-label'))).toEqual(['Page 1', 'Page 2', 'Page 3']);
+    expect(all('.wd-bar .wd-dot, .wd-page-add, .wd-dock .wd-bar-delete')).toHaveLength(0);
+    expect(shown()).toBe(1);
     expect(grids()).toHaveLength(1);
     expect(widgets(grid())).toEqual(['a', 'b']);
   });
@@ -111,13 +113,13 @@ describe('a dashboard with pages, viewed', () => {
     const moved = vi.fn();
     const watch = new MutationObserver(moved);
     watch.observe(first, { childList: true, subtree: true });
-    tab('Energy').click();
-    expect([shown(), widgets(grid()), location.hash]).toEqual(['Energy', ['c'], '#/d/hall/p/p2']);
+    dot(2).click();
+    expect([shown(), widgets(grid()), location.hash]).toEqual([2, ['c'], '#/d/hall/p/p2']);
     expect(first.classList.contains('off')).toBe(true);
     expect(frames.map(f => f.dataset.wkHidden)).toEqual(['1', '1']);
-    tab('Home').click();
+    dot(1).click();
     await wait(0);
-    expect([shown(), location.hash]).toEqual(['Home', '#/d/hall']);
+    expect([shown(), location.hash]).toEqual([1, '#/d/hall']);
     expect(grid()).toBe(first);
     expect([...first.querySelectorAll('iframe')]).toEqual(frames);
     expect(frames.map(f => f.dataset.wkHidden)).toEqual([undefined, undefined]);
@@ -127,23 +129,24 @@ describe('a dashboard with pages, viewed', () => {
 
   it('opens on the page its address names, and follows the address to another', async () => {
     await open([THREE], '#/d/hall/p/p2');
-    expect([shown(), widgets(grid())]).toEqual(['Energy', ['c']]);
+    expect([shown(), widgets(grid())]).toEqual([2, ['c']]);
     const energy = grid();
     location.hash = '#/d/hall/p/p3';
     await wait(30);
-    expect([shown(), widgets(grid())]).toEqual(['Page 3', ['d']]);
+    expect([shown(), widgets(grid())]).toEqual([3, ['d']]);
     expect(document.contains(energy)).toBe(true);
     location.hash = '#/d/hall/p/gone';
     await wait(30);
-    expect([shown(), location.hash]).toEqual(['Home', '#/d/hall']);
+    expect([shown(), location.hash]).toEqual([1, '#/d/hall']);
   });
 
   it('goes to the next and previous page with a sideways swipe only', async () => {
     await open([THREE], '#/d/hall');
+    Object.defineProperty(app(), 'clientWidth', { value: 1000, configurable: true });
     await swipe(grid(), [300, 100], [100, 120]);
-    expect(shown()).toBe('Energy');
+    expect(shown()).toBe(2);
     await swipe(grid(), [100, 100], [300, 100]);
-    expect(shown()).toBe('Home');
+    expect(shown()).toBe(1);
     await swipe(grid(), [100, 100], [300, 100]); // before the first
     await swipe(grid(), [300, 100], [260, 100]); // too short
     await swipe(grid(), [300, 100], [200, 300]); // a scroll
@@ -151,7 +154,53 @@ describe('a dashboard with pages, viewed', () => {
     slider.style.touchAction = 'none';
     grid().append(slider);
     await swipe(slider, [300, 100], [100, 100]);
-    expect(shown()).toBe('Home');
+    expect(shown()).toBe(1);
+  });
+
+  it('takes the page along under a finger, the next one beside it, and back when it stopped short', async () => {
+    await open([THREE], '#/d/hall');
+    Object.defineProperty(app(), 'clientWidth', { value: 1000, configurable: true });
+    const touch = (type: string, x: number, touches = 1) => {
+      const e: any = new Event(type, { bubbles: true });
+      e.touches = touches ? [{ screenX: x, screenY: 100, clientX: 500, clientY: 100 }] : []; // in a frame that goes along, the finger stands still
+      e.changedTouches = [{ screenX: x, screenY: 100, clientX: 500, clientY: 100 }];
+      grid().dispatchEvent(e);
+    };
+    const first = grid();
+    touch('touchstart', 600);
+    touch('touchmove', 500);
+    expect(grids()).toHaveLength(2); // the second page is drawn for it
+    const second = grids()[1];
+    expect([first.style.transform, second.style.transform]).toEqual(['translate3d(-100px, 0px, 0)', 'translate3d(900px, 0px, 0)']);
+    expect(second.classList.contains('peek')).toBe(true);
+    await wait(150); // held still
+    touch('touchend', 500, 0);
+    expect(shown()).toBe(1);
+    await wait(350);
+    expect([first.style.transform, second.style.transform, second.className]).toEqual(['', '', 'wd-grid off']);
+    expect(document.documentElement.classList.contains('wd-sliding')).toBe(false);
+
+    touch('touchstart', 600);
+    touch('touchmove', 200);
+    await wait(150);
+    touch('touchend', 200, 0); // over a third of the way
+    expect(shown()).toBe(2);
+    await wait(350);
+    expect([grid(), first.className, first.style.transform, second.style.transform]).toEqual([second, 'wd-grid off', '', '']);
+  });
+
+  it('goes between pages with the arrow keys too', async () => {
+    await open([THREE], '#/d/hall');
+    const key = (k: string, extra = {}) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...extra }));
+    key('ArrowRight');
+    expect(shown()).toBe(2);
+    key('ArrowLeft', { altKey: true }); // the browser's own
+    expect(shown()).toBe(2);
+    dot(2).focus();
+    key('ArrowRight');
+    expect([shown(), document.activeElement === dot(3)]).toEqual([3, true]);
+    key('ArrowRight');
+    expect(shown()).toBe(3);
   });
 
   it('draws the other pages ahead, hidden, one after another', async () => {
@@ -163,15 +212,15 @@ describe('a dashboard with pages, viewed', () => {
       expect(grids().map(widgets)).toEqual([['a', 'b'], ['c']]);
       await vi.advanceTimersByTimeAsync(2600);
       expect(grids().map(widgets)).toEqual([['a', 'b'], ['c'], ['d']]);
-      expect([shown(), grids().filter(g => !g.classList.contains('off')).length]).toEqual(['Home', 1]);
+      expect([shown(), grids().filter(g => !g.classList.contains('off')).length]).toEqual([1, 1]);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('has no tabs, and no page in its address, for a dashboard without pages', async () => {
+  it('has no dots, and no page in its address, for a dashboard without pages', async () => {
     await open([{ id: 'hall', name: 'Hall', columns: [[clock('a')], []] }], '#/d/hall');
-    expect([tabs().length, grids().length, location.hash]).toEqual([0, 1, '#/d/hall']);
+    expect([all('.wd-dock').length, app().classList.contains('docked'), grids().length, location.hash]).toEqual([0, false, 1, '#/d/hall']);
     await swipe(grid(), [300, 100], [100, 100]);
     expect(widgets(grid())).toEqual(['a']);
   });
@@ -182,55 +231,65 @@ describe("a dashboard's pages in the editor", () => {
     await open([{ id: 'hall', name: 'Hall', columns: [[clock('a')], []] }], '#/d/hall/edit');
     const before = stored();
     const frame = grid().querySelector('iframe');
-    expect(all('.wd-page-name')).toHaveLength(0);
+    expect([dots().length, all('.wd-bar .wd-page-add').length]).toEqual([0, 0]);
     labelled('Add page').click();
     labelled('Add page', 'dialog').click();
     await wait(30);
-    expect(tabs().map(x => x.textContent)).toEqual(['Page 1', 'Page 2']);
-    expect(shown()).toBe('Page 2');
+    expect(dots()).toHaveLength(2);
+    expect(shown()).toBe(2);
     expect(stored().pages.map((p: any) => p.columns)).toEqual([2, 3]);
     expect(document.contains(frame)).toBe(true);
     removePage();
     await wait(30);
     expect(stored()).toEqual(before);
-    expect(tabs()).toHaveLength(0);
+    expect(dots()).toHaveLength(0);
+    expect(document.querySelector('.wd-dock')!.textContent).toBe('Add page');
     expect(grid().querySelector('iframe')).toBe(frame);
   });
 
-  it('names and orders the pages, without a frame loading again', async () => {
+  it('orders the pages by dragging a dot, or with Shift and an arrow, without a frame loading again', async () => {
     await open([THREE], '#/d/hall/edit');
     const frame = grid().querySelector('iframe');
-    const name = document.querySelector<HTMLInputElement>('.wd-page-name')!;
-    name.value = ' Living ';
-    name.dispatchEvent(new Event('change'));
-    expect(shown()).toBe('Living');
-    labelled('Move the page right').click();
+    const list = document.querySelector<HTMLElement>('.wd-dots')!;
+    list.setPointerCapture = vi.fn();
+    list.getBoundingClientRect = () => ({ left: 100, width: 72 }) as DOMRect;
+    const pointer = (type: string, node: HTMLElement, clientX: number) => node.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { pointerId: 1, isPrimary: true, button: 0, clientX }));
+    pointer('pointerdown', dot(1), 110);
+    pointer('pointermove', list, 113); // a tap's wobble
+    expect(list.querySelector('.dragged')).toBeNull();
+    pointer('pointermove', list, 135);
+    pointer('pointerup', list, 135);
     await wait(30);
-    expect(tabs().map(x => x.textContent)).toEqual(['Energy', 'Living', 'Page 3']);
-    expect(shown()).toBe('Living');
+    expect(shown()).toBe(2);
     expect(grid().querySelector('iframe')).toBe(frame);
-    expect(stored().pages).toEqual([{ id: 'p2', name: 'Energy', columns: 1 }, { id: 'p1', name: 'Living', columns: 2 }, { id: 'p3', name: '', columns: 1 }]);
+    expect(stored().pages).toEqual([{ id: 'p2', columns: 1 }, { id: 'p1', columns: 2 }, { id: 'p3', columns: 1 }]);
     expect(stored().columns.map((c: any[]) => c.map(w => w.id))).toEqual([['c'], ['a'], ['b'], ['d']]);
+    dot(2).focus();
+    dot(2).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
+    await wait(30);
+    expect([shown(), document.activeElement === dot(3)]).toEqual([3, true]);
+    expect(stored().pages.map((p: any) => p.id)).toEqual(['p2', 'p3', 'p1']);
+    expect(grid().querySelector('iframe')).toBe(frame);
   });
 
   it('puts a removed page back with Undo', async () => {
     await open([THREE], '#/d/hall/edit');
     const before = stored();
-    tab('Energy').click();
+    dot(2).click();
     removePage();
     await wait(30);
-    expect(tabs().map(x => x.textContent)).toEqual(['Home', 'Page 2']); // numbered by its place
+    expect(dots()).toHaveLength(2);
     expect(stored().columns.flat().map((w: any) => w.id)).toEqual(['a', 'b', 'd']);
     labelled('Undo').click();
     await wait(30);
-    expect(tabs().map(x => x.textContent)).toEqual(['Home', 'Energy', 'Page 3']);
+    expect(dots()).toHaveLength(3);
     expect(stored()).toEqual(before);
   });
 
   it('moves a widget to another page, a wide one within its columns', async () => {
     await open([{ ...THREE, columns: [[clock('a', { span: 2 })], [clock('b')], [clock('c')], [clock('d')]] }], '#/d/hall/edit');
     (grid().querySelector('.wd-tool-page') as HTMLElement).click();
-    all('.wd-page-list button').find(x => x.textContent === 'Energy')!.click();
+    all('.wd-page-list button').find(x => x.textContent === 'Page 2')!.click();
     await wait(30);
     expect(stored().columns.map((c: any[]) => c.map(w => w.id))).toEqual([[], ['b'], ['c', 'a'], ['d']]);
     expect(stored().columns[2][1]).not.toHaveProperty('span');
@@ -249,9 +308,9 @@ describe("a dashboard's pages in the editor", () => {
     pick.dispatchEvent(new Event('change'));
     labelled('Add page', 'dialog').click();
     await wait(50);
-    expect(shown()).toBe('Kitchen');
+    expect(shown()).toBe(4);
     expect(widgets(grid())).toHaveLength(1);
-    expect(stored().pages.map((p: any) => p.name)).toEqual(['Home', 'Energy', '', 'Kitchen']);
+    expect(stored().pages).toHaveLength(4);
     expect(stored('kitchen')).toEqual(kitchen);
   });
 });

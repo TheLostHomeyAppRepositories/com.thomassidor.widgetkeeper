@@ -336,7 +336,7 @@ describe('web dashboards page: a key Homey turns down (rejected)', () => {
 
 describe('web dashboards page: Undo in the editor (withUndo)', () => {
   function setup() {
-    const wd: any = { current: { editing: true, dashboard: { id: 'd', columns: [[{ id: 'a' }, { id: 'b' }], []] } }, syncGrid: vi.fn() };
+    const wd: any = { current: { editing: true, dashboard: { id: 'd', columns: [[{ id: 'a' }, { id: 'b' }], []] } }, syncGrid: vi.fn(), drawPages: vi.fn() };
     const toast = vi.fn((_text: string, _action: any) => ({ remove: vi.fn() }));
     const persist = vi.fn();
     const { withUndo } = new Function('wd', 'toast', 'persist', 't', [

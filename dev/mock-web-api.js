@@ -565,8 +565,8 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
       if (t < 0 || !from) throw new Error('No such dashboard');
       const to = JSON.parse(JSON.stringify(dashboards[t]));
       const newId = () => Math.random().toString(36).slice(2, 10);
-      const fresh = (from.pages || [{ name: from.name, columns: from.columns.length }]).map(x => ({ ...x, id: newId() }));
-      to.pages = [...(to.pages || [{ id: newId(), name: '', columns: to.columns.length }]), ...fresh];
+      const fresh = (from.pages || [{ columns: from.columns.length }]).map(x => ({ ...x, id: newId() }));
+      to.pages = [...(to.pages || [{ id: newId(), columns: to.columns.length }]), ...fresh];
       to.columns.push(...from.columns.map(col => col.map(w => ({ ...w, id: newId() }))));
       dashboards[t] = to;
       return { dashboard: to, page: fresh[0].id, dashboards };
