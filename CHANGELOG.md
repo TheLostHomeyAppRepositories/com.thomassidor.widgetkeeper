@@ -10,6 +10,12 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 - Each page has its own address, and backup, restore, duplicate and the sync with a Homey dashboard keep the pages.
 - A web dashboard can hold 120 widgets, up from 60.
 
+### Web dashboards on a tablet that sleeps
+- **Fixed:** after a wall tablet had slept for more than about ten minutes, the first tap was carried out but the changes it caused didn't show, so a button's colour or bar could stay as it was. A dashboard that wakes or gets its connection back now reads everything again and follows it from the first tap (a user's report).
+- **Fixed:** a tap is carried out once, also when the browser sends it again by itself over a connection that was lost.
+- A *Widget Builder* button and *Flow Buttons* say so when Homey doesn't answer and the tap may have been carried out all the same. A second tap on a Widget Builder button while Homey is still busy is no longer ignored without a word.
+- A dashboard that can't reach Widgetkeeper as it opens tries again after 5 and 15 seconds, then every 45 as before.
+
 ### Popups: a large size, and live video that's easier to find
 - **Large:** the *Show* and *Ask* cards have a new size between normal and full screen: about 85% of a web dashboard's page, with the dashboard still in sight around it (EdP's request). Your Flows keep working as they are.
 - **Live video** was easy to miss: the choice between images and live video now comes right after the picture, and the picture list says which cameras can play it.
