@@ -1256,16 +1256,20 @@
         redraw(node); // only this component says it
       };
       let since = 0; // when the press under way began
+      let busy = false;
       async function press() {
         if (run) { if (!opts.preview) run(); return; }
-        if (node.classList.contains('running')) {
+        if (busy) {
           // One at a time. A tablet's connection just after its sleep may keep it waiting, and a tap that does nothing says why.
           if (Date.now() - since >= WAITING_TAP_MS) tell(t('waiting'));
           return;
         }
         if (opts.preview && !actions.some(a => a.do === 'state')) return;
-        node.classList.add('running');
+        busy = true;
         since = Date.now();
+        // A Button's ring and pop (`running`, `done`): with a look of its own (`pressed`) not over that, the ring only once it's gone.
+        const running = () => node.classList.add('running');
+        const ring = part.pressed ? setTimeout(running, PRESSED_MS) : running();
         const slow = setTimeout(() => tell(t('waiting')), WAITING_MS);
         // Felt as it's pressed, not once the actions are done (Homey's vibration only works just after a touch).
         if (opts.onHaptic) opts.onHaptic();
@@ -1273,8 +1277,10 @@
         try {
           await runActions(part);
           if (msg.text === t('waiting')) msg.set(null, false);
-          node.classList.add('done');
-          setTimeout(() => node.classList.remove('done'), 400);
+          if (node.classList.contains('running')) {
+            node.classList.add('done');
+            setTimeout(() => node.classList.remove('done'), 400);
+          }
         } catch (err) {
           console.error(err);
           showFailed(part, node, err);
@@ -1282,6 +1288,8 @@
           tell(whyNot(part, err));
         } finally {
           clearTimeout(slow);
+          clearTimeout(ring);
+          busy = false;
           node.classList.remove('running');
         }
       }
