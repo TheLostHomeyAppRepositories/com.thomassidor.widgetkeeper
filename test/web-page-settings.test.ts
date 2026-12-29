@@ -72,6 +72,17 @@ const press = (key: string) => document.activeElement!.dispatchEvent(new Keyboar
 afterEach(() => { document.body.innerHTML = ''; });
 
 describe('the Settings dialog', () => {
+  it('has Show everything at once, off until switched on in this browser', () => {
+    const { wd } = mount();
+    wd.TOGETHER_STORAGE = 'together';
+    wd.pageSettings('screen');
+    const box = document.querySelector<HTMLInputElement>('#wd-together')!;
+    expect([box.checked, box.closest('[role="tabpanel"]')!.id]).toEqual([false, 'wd-tabpanel-screen']);
+    box.click();
+    box.click();
+    expect(wd.storageSet.mock.calls.map((c: any[]) => c[1])).toEqual(['1', null]);
+  });
+
   it('is vertical tabs: the Homey\'s settings, then this browser\'s, one panel at a time', () => {
     const { wd } = mount();
     wd.pageSettings();

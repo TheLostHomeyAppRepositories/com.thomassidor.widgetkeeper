@@ -194,6 +194,8 @@
     keepAwake: 'Keep screen on',
     keepAwakeLock: 'The screen stays on while this page is open.',
     keepAwakeVideo: 'Uses a silent video to keep the screen on. If it still sleeps, turn off sleep in the device\'s settings.',
+    together: 'Show everything at once',
+    togetherText: 'A dashboard shows when its widgets are ready, not one by one, so it may take a little longer. It doesn\'t wait long for a slow one.',
     dim: 'Dim',
     dimOff: 'Off',
     dimText: 'Darkens the whole page, as if the screen were turned down.',
@@ -1117,6 +1119,10 @@
   const DIM_SCHEDULE_STORAGE = 'widgetkeeper.web.dimSchedule';
   /** When this browser's Dim was last changed by hand (ms): a Flow's level from before that no longer counts. */
   const DIM_CHANGED_STORAGE = 'widgetkeeper.web.dimChanged';
+  /** Show everything at once, this browser's choice in Settings: `'1'`. */
+  const TOGETHER_STORAGE = 'widgetkeeper.web.together';
+  /** Each widget's last height in this browser (dashboard-frames.js). */
+  const HEIGHTS_STORAGE = 'widgetkeeper.web.heights';
   /** A dashboard with a code this browser stays on (its id): going back to the dashboards takes its code first. */
   const STAY_STORAGE = 'widgetkeeper.web.stay';
   /** The most the page dims: never black, so the bar's pen and Settings stay findable. */
@@ -1987,7 +1993,7 @@
       confirmButton, darkQuery, DEFAULT_STRINGS, deleted, DIM_CHANGED_STORAGE, dimChoices, dimFlowHolds, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, dimWanted, DRAG_SLOP, EDGE_PX, el, failed,
       frames, HOMEY_WIDTH, homeyRequest, icon, isScreenCode, keepAwake, KEY_STORAGE, LAYOUT, saveProblemText, listeners, loadAll, loadSetup, MAX_DIM,
       newId, opts, parseView, persist, request, root, route, SESSION_STORAGE, start, STAY_STORAGE, storageGet, storageSet,
-      stringsOf, t, THEME_STORAGE, toast, toggleKiosk, typeOf, unlocked, useCode, viewHash });
+      stringsOf, t, THEME_STORAGE, toast, TOGETHER_STORAGE, HEIGHTS_STORAGE, toggleKiosk, typeOf, unlocked, useCode, viewHash });
     for (const name of PARTS) {
       const part = window.WidgetkeeperWeb.parts.get(name);
       if (!part) throw new Error(`settings/dashboard-${name}.js isn't loaded`);

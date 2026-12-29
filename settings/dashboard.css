@@ -586,6 +586,21 @@ textarea.wd-input { width: 100%; resize: vertical; }
   position: absolute; top: 0; left: 0; right: 0; height: 0; margin: 0; padding-top: 0; padding-bottom: 0; overflow: hidden;
   visibility: hidden; pointer-events: none;
 }
+/* Show everything at once (`holdGrid()`, settings/dashboard-frames.js): the grid is laid out and loads unseen, as a frame
+   with `display: none` wouldn't. A ring says it's on its way, once that takes a while. */
+.wd-hold > .wd-grid { opacity: 0; pointer-events: none; }
+.wd-together > .wd-grid:not(.off) { transition: opacity .2s; }
+.wd-hold::after {
+  content: ''; position: fixed; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; box-sizing: border-box; border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--wd-text) 18%, transparent); border-top-color: var(--wd-muted); pointer-events: none;
+  opacity: 0; animation: wd-hold-in .3s 1.5s forwards, wd-hold-turn 1s linear infinite;
+}
+@keyframes wd-hold-in { to { opacity: 1; } }
+@keyframes wd-hold-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .wd-together > .wd-grid:not(.off) { transition: none; }
+  .wd-hold::after { animation: wd-hold-in 0s 1.5s forwards; }
+}
 .wd-col { display: flex; flex-direction: column; gap: var(--wd-gap); min-width: 0; }
 .wd-widget { min-width: 0; }
 /* A wide widget runs on over the columns to its right (the grid's 16 px gap and, editing, the columns' padding), where
