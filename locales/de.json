@@ -1278,6 +1278,8 @@
     "keepAwake": "Bildschirm anlassen",
     "keepAwakeLock": "Der Bildschirm bleibt an, solange diese Seite offen ist.",
     "keepAwakeVideo": "Hält den Bildschirm mit einem stummen Video an. Schaltet er sich trotzdem ab, den Ruhezustand in den Einstellungen des Geräts ausschalten.",
+    "together": "Alles auf einmal zeigen",
+    "togetherText": "Ein Dashboard erscheint, wenn seine Widgets fertig sind, nicht eins nach dem anderen. Das kann etwas länger dauern. Auf ein langsames wird nicht lange gewartet.",
     "dim": "Dimmen",
     "dimOff": "Aus",
     "dimText": "Dunkelt die ganze Seite ab, als wäre der Bildschirm heruntergeregelt.",

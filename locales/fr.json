@@ -1278,6 +1278,8 @@
     "keepAwake": "Garder l'écran allumé",
     "keepAwakeLock": "L'écran reste allumé tant que cette page est ouverte.",
     "keepAwakeVideo": "Utilise une vidéo muette pour garder l'écran allumé. S'il se met quand même en veille, désactivez la veille dans les réglages de l'appareil.",
+    "together": "Tout afficher d'un coup",
+    "togetherText": "Un tableau de bord s'affiche quand ses widgets sont prêts, et non un par un. Cela peut prendre un peu plus de temps. Un widget lent n'est pas attendu longtemps.",
     "dim": "Assombrir",
     "dimOff": "Non",
     "dimText": "Assombrit toute la page, comme si l’écran était baissé.",

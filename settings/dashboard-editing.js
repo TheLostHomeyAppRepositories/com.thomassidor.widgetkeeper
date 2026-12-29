@@ -140,7 +140,7 @@
       iframe.src = `${wd.widgetFolder(w.type)}/index.html?widgetInstanceId=${encodeURIComponent(instance)}`;
       wrap.append(iframe);
       node.append(wrap);
-      const frame = { widget: clone(w), iframe, subs: new Map(), gen: 0, app, sandboxed, scaled };
+      const frame = { widget: clone(w), instance, iframe, subs: new Map(), gen: 0, app, sandboxed, scaled };
       frames.add(frame);
       wd.stampSurface(frame);
       if (scaled) wd.scaler.observe(wrap);

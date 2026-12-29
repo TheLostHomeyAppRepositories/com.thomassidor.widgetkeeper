@@ -1278,6 +1278,8 @@
     "keepAwake": "Scherm aan houden",
     "keepAwakeLock": "Het scherm blijft aan zolang deze pagina open is.",
     "keepAwakeVideo": "Gebruikt een stille video om het scherm aan te houden. Gaat het toch uit, zet dan de slaapstand uit in de instellingen van het apparaat.",
+    "together": "Alles in één keer tonen",
+    "togetherText": "Een dashboard verschijnt als de widgets klaar zijn, niet één voor één. Dat kan iets langer duren. Op een trage widget wordt niet lang gewacht.",
     "dim": "Dimmen",
     "dimOff": "Uit",
     "dimText": "Maakt de hele pagina donkerder, alsof het scherm lager staat.",
