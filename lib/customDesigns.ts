@@ -6,6 +6,7 @@
  */
 import { TILE_COLORS, type TileColor } from './tileColors.js';
 import { feedId, itemPath, pathOf } from './jsonFeeds.js';
+import { isIconPicture } from './iconPicture.js';
 import { isReservedKey } from './storedSetting.js';
 import { STACK_TYPES } from './StackService.js';
 import { foreignWidget, plainSettings } from './widgetSettings.js';
@@ -200,7 +201,7 @@ export type RuleOp = typeof RULE_OPS[number];
  * A rule: while the part's value (or `of`'s, another value) holds `op value` (`between`: from `value` to `to`, both
  * included), it takes the colour, or is hidden. The first that holds wins.
  */
-export type Rule = { op: RuleOp, value: string, to?: string, look: TileColor | 'hide' | 'same', of?: Source, icon?: string };
+export type Rule = { op: RuleOp, value: string, to?: string, look: TileColor | 'hide' | 'same', of?: Source, icon?: string, iconTint?: true };
 
 /**
  * The parts of a built-in component that can be hidden, by kind (so a Level bar can be a bare bar, a Mini chart a bare
@@ -268,7 +269,10 @@ export type Part = {
   name: string,
   at: Place,
   color: TileColor | null,
+  /** One of the icon settings' ids, or a picture of the user's own (a data URL, `isIconPicture()`). */
   icon: string | null,
+  /** A picture of the user's own as `icon`: its shape in the component's colour, as a built-in icon, not its own colours. */
+  iconTint?: true,
   /**
    * Its background: the native `tile` (10 px corners), a rounded `pill`, or `none` (right on the widget's or a
    * container's background). Text and icons default to none.
@@ -653,7 +657,7 @@ function rulesOf(v: unknown, valueless = false, icons = true): Rule[] {
     const icon = icons ? iconOf(r.icon) : undefined;
     // A rule that keeps the colour is only there for its icon.
     if (look === 'same' && !icon) continue;
-    out.push({ op: r.op, value: str(String(r.value ?? ''), 60), ...toOf(r.op, r.to), look, ...(of ? { of } : {}), ...(icon ? { icon } : {}) });
+    out.push({ op: r.op, value: str(String(r.value ?? ''), 60), ...toOf(r.op, r.to), look, ...(of ? { of } : {}), ...(icon ? { icon, ...tintOf(icon, r) } : {}) });
   }
   return out;
 }
@@ -674,7 +678,9 @@ function scaleOf(v: unknown, needsSource: boolean): ColorScale | undefined {
   return out;
 }
 
-const iconOf = (v: unknown) => (typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : undefined);
+/** A component's or a rule's icon: an id, or a picture of the user's own; and whether that picture takes the component's colour. */
+const iconOf = (v: unknown) => (typeof v === 'string' && (/^[a-z0-9-]{1,40}$/.test(v) || isIconPicture(v)) ? v : undefined);
+const tintOf = (icon: string | null, r: Record<string, unknown>) => (r.iconTint === true && isIconPicture(icon) ? { iconTint: true as const } : {});
 
 /** The settings a kind may bind to a Flow input. */
 export function bindPropsOf(kind: PartKind, mode?: Part['mode']): BindProp[] {
@@ -986,6 +992,7 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
   const r = v as Record<string, any>;
   if (!PART_KINDS.includes(r.kind)) return null;
   const kind = r.kind as PartKind;
+  const icon = (ICON_KINDS.includes(kind) && iconOf(r.icon)) || null;
   const p: Part = {
     id: typeof r.id === 'string' && ID.test(r.id) && !isReservedKey(r.id) ? r.id : newId(),
     kind,
@@ -993,7 +1000,8 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
     at: placeOf(r.at, where),
     // A calculated value is never drawn: no colour, icon, rules or Flow inputs of its own.
     color: kind === 'calc' ? null : color(r.color),
-    icon: ICON_KINDS.includes(kind) && typeof r.icon === 'string' && /^[a-z0-9-]{1,40}$/.test(r.icon) ? r.icon : null,
+    icon,
+    ...tintOf(icon, r),
     // Saved before 1.4.0's release as `tile: false` (on a container's background).
     // Text, icons and the bare data primitives sit right on their background unless given one.
     style: kind === 'shape' ? 'none' : oneOf(r.style === 'postit' && kind !== 'text' ? undefined : r.style, PART_STYLES, r.tile === false || BARE_KINDS.includes(kind) ? 'none' : 'tile'),

@@ -168,6 +168,9 @@ html, body { background: transparent !important; }
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; align-content: center; column-gap: 13px;
 }
 .wb-pill .wb-top { display: contents; }
+/* A picture of the user's own: as it is, or (`iconTint`) its shape in the icon's colour. */
+.wb-icon.wb-picture { -webkit-mask-position: center; mask-position: center; }
+.wb-icon img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .wb-pill > .wb-top > .wb-icon { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 24px; height: 24px; color: var(--wb-muted); }
 .wb-pill .wb-name { grid-column: 2; line-height: 18px; }
 .wb-pill .wb-value { grid-column: 2; font-size: var(--wb-fs-small); line-height: 18px; font-weight: var(--wb-regular); color: var(--wb-muted); }

@@ -4155,7 +4155,7 @@
       if (p.kind === 'button') actionRows(body, p);
       if (p.kind === 'icon') {
         const follow = el('div', 'wd-row');
-        follow.append(slotButton(p.slot, item => change(() => { p.slot = item.id; p.icon = null; })));
+        follow.append(slotButton(p.slot, item => change(() => { p.slot = item.id; p.icon = null; delete p.iconTint; })));
         if (p.slot) follow.append(button('wd-btn quiet small', t('clear'), () => change(() => { delete p.slot; p.icon = p.icon || 'star'; })));
         body.append(row(t('builderFollows'), follow, t('builderFollowsHint')));
       }
@@ -5247,15 +5247,33 @@
       return wrap;
     }
 
+    /**
+     * The icon picker for a component's or a rule's (`x`) icon. A picture of the user's own takes the component's colour
+     * (`iconTint`) where it's one colour, as most icon files are: a black one would hardly show in dark mode.
+     */
+    function pickIconFor(x, none) {
+      wd.pickIcon({ value: x.icon || null, noneLabel: t('builderNoIcon'), picked: (v, about) => change(() => {
+        if (v) x.icon = v; else none();
+        if (about && about.mono) x.iconTint = true; else delete x.iconTint;
+      }, { preview: false }) });
+    }
+    /** Whether that picture takes the component's colour, or keeps its own; null for a built-in icon, which always does. */
+    function iconTintRow(x) {
+      if (!wd.isIconPicture(x.icon)) return null;
+      return checkRow(t('builderIconTint'), x.iconTint, v => change(() => { if (v) x.iconTint = true; else delete x.iconTint; }, { preview: false }), t('builderIconTintHint'));
+    }
+
     /** The Style tab's icon, for a component that draws one. */
     function lookIcon(body, p) {
       const iconRow = el('div', 'wd-row');
-      const current = wd.iconNode(p.icon);
-      const pick = button('wd-btn', '', () => wd.pickIcon({ value: p.icon, noneLabel: t('builderNoIcon'), picked: v => change(() => { p.icon = v && !wd.isIconPicture(v) ? v : null; }, { preview: false }) }));
+      const current = wd.iconNode(p.icon, { tint: p.iconTint });
+      const pick = button('wd-btn', '', () => pickIconFor(p, () => { p.icon = null; }));
       if (current) pick.append(current);
       pick.append(el('span', null, p.icon ? t('builderChange') : t('builderNoIcon')));
       iconRow.append(pick);
       body.append(bolt(row(t('builderIcon'), iconRow, t('builderIconHint')), p, 'icon'));
+      const tint = iconTintRow(p);
+      if (tint) body.append(tint);
     }
 
     function rulesTab(body, p) {
@@ -5293,11 +5311,13 @@
             if (then === 'colour') box.append(colourPicker(r.look, v => change(() => { r.look = v || 'red'; }, { preview: false }), { none: false }));
             // And the icon it shows meanwhile, where the component draws one.
             if (r.look !== 'hide' && drawsIcon(p)) {
-              const pickIc = button('wd-btn quiet small wdb-rule-icon', '', () => wd.pickIcon({ value: r.icon || null, noneLabel: t('builderNoIcon'), picked: v => change(() => { if (v && !wd.isIconPicture(v)) r.icon = v; else delete r.icon; }, { preview: false }) }));
-              const node = r.icon && wd.iconNode(r.icon);
+              const pickIc = button('wd-btn quiet small wdb-rule-icon', '', () => pickIconFor(r, () => { delete r.icon; }));
+              const node = r.icon && wd.iconNode(r.icon, { tint: r.iconTint });
               if (node) pickIc.append(node);
               pickIc.append(el('span', null, r.icon ? t('builderRuleIcon') : t('builderRuleIconNone')));
               box.append(pickIc);
+              const tint = iconTintRow(r);
+              if (tint) box.append(tint);
             }
           },
         }));

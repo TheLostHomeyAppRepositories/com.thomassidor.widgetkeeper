@@ -1615,6 +1615,8 @@
     "builderNoIcon": "Ingen ikon",
     "builderChange": "Ändra",
     "builderIconHint": "Utan ikon visar ett enhetsvärde sin egen.",
+    "builderIconTint": "Använd komponentens färg",
+    "builderIconTintHint": "För en enfärgad bild med genomskinlig bakgrund. Av: den behåller sina egna färger.",
     "builderIconGrow": "Anpassa till rutan",
     "builderDeviceIcon": "Enhetens egen ikon",
     "builderDeviceIconHint": "Som i Homey-appen, i stället för värdets ikon. En vald ikon går före.",

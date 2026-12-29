@@ -1615,6 +1615,8 @@
     "builderNoIcon": "Ingen ikon",
     "builderChange": "Endre",
     "builderIconHint": "Uten ikon viser en enhetsverdi sitt eget.",
+    "builderIconTint": "Bruk komponentens farge",
+    "builderIconTintHint": "For et ensfarget bilde med gjennomsiktig bakgrunn. Av: det beholder sine egne farger.",
     "builderIconGrow": "Tilpass til boksen",
     "builderDeviceIcon": "Enhetens eget ikon",
     "builderDeviceIconHint": "Som i Homey-appen, i stedet for verdiens ikon. Et valgt ikon går foran.",

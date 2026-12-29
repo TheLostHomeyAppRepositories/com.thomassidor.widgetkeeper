@@ -386,3 +386,48 @@ describe("the Widget Builder's page: a per cent Homey keeps as 0–1 (1.6.1's re
     expect(document.querySelector('.wdb-unit')).toBeNull();
   });
 });
+
+describe("the Widget Builder's page: a picture of the user's own as an icon (wk-159)", () => {
+  const PICTURE = 'data:image/webp;base64,AAAA';
+  /** Picks a file in the open icon dialog: happy-dom draws nothing, so the canvas's pixels are given. */
+  async function upload(...pixels: number[][]) {
+    vi.stubGlobal('Image', class { src = ''; naturalWidth = 64; naturalHeight = 64; async decode() {} });
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray(Array(100).fill(pixels.flat()).flat()) }) } as any);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(PICTURE);
+    const file = document.querySelector<HTMLInputElement>('.wd-iconpick-dialog input[type="file"]')!;
+    Object.defineProperty(file, 'files', { value: [new File(['x'], 'icon.png')] });
+    file.dispatchEvent(new Event('change'));
+    await wait(700);
+  }
+  const tint = () => [...document.querySelectorAll('.wdb-insp .wdb-flowrow')].find(r => r.textContent!.includes("Use the component's colour"))?.querySelector('input');
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('is saved on the component, in its colour where the picture is one colour, and otherwise as it is', async () => {
+    await open([D('a', 'A', { parts: [text('i', { kind: 'icon', name: 'Mine', icon: 'star' })] })], '#/builder/a');
+    await pick('Mine');
+    click(button('Style'));
+    expect(tint()).toBeUndefined();
+    click(button('Change'));
+    await upload([0, 0, 0, 0], [0, 0, 0, 255]);
+    expect(stored('a').parts[0]).toMatchObject({ icon: PICTURE, iconTint: true });
+    expect(tint()!.checked).toBe(true);
+    tint()!.checked = false;
+    tint()!.dispatchEvent(new Event('change'));
+    await wait(700);
+    expect(stored('a').parts[0].icon).toBe(PICTURE);
+    expect(stored('a').parts[0]).not.toHaveProperty('iconTint');
+  });
+
+  it('is saved on a rule', async () => {
+    await open([D('a', 'A', { parts: [text('i', { kind: 'icon', name: 'Mine', icon: 'star', slot: 'dev1:onoff', rules: [{ op: 'is', value: 'on', look: 'red' }] })] })], '#/builder/a');
+    await pick('Mine');
+    click([...document.querySelectorAll('.wdb-insp button')].find(x => x.textContent!.startsWith('Rules')));
+    if (!document.querySelector('.wdb-rule-icon')) click(document.querySelector('.wdb-insp .wdb-item-line, .wdb-insp .wdb-item button'));
+    click(document.querySelector('.wdb-rule-icon'));
+    await upload([255, 0, 0, 255], [0, 0, 255, 255]);
+    expect(stored('a').parts[0].rules[0]).toMatchObject({ look: 'red', icon: PICTURE });
+    expect(stored('a').parts[0].rules[0]).not.toHaveProperty('iconTint');
+  });
+});
