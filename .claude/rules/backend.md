@@ -27,7 +27,7 @@ paths:
 
 ## Requests to the outside
 - **`lib/httpFetch.ts`: `httpFetch()` is the app's only way to make a request. Never the global `fetch`, `Headers`, `WebSocket` or `node:http`**: they load Node's undici, 9–14 MB for the app's whole life (`test/http-fetch.test.ts` fails for a use). It's `node-fetch` (v2, which homey-api needs), with errors that never hold the address. Read or drop bodies with `readCapped()`, `chunksOf()`, `discard()`. It keeps `Authorization` on a redirect to another port or subdomain, so `fetchAddress()` follows those itself. Tests: `setup.ts` sends it to the stubbed global `fetch`; one with a real server says `vi.unmock('../lib/httpFetch.js')`.
-- `lib/typedAddress.ts`: **every address someone typed** goes through `fetchAddress()`: `user:password@` becomes a header, `secret` headers go to that site only (`sameSite()`), and `fetchProblem()` says why it failed without the address (fetch's own message holds it).
+- `lib/typedAddress.ts`: **every address someone typed** goes through `fetchAddress()`. It may hold a key or password, so it's never logged, shown in Diagnostics or sent in a query: `user:password@` becomes a header, `secret` headers go to that site only (`sameSite()`), and `fetchProblem()` says why it failed without the address (fetch's own message holds it).
 - `lib/forecastCache.ts` (`ForecastCache`): Weather's and Pollen's fetch, one at a time per key, the last one kept on a failed refetch; `location()` rounds to 3 decimals.
 
 ## Keeping and storing

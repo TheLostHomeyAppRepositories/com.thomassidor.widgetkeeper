@@ -41,7 +41,7 @@ Claude Code loads a file in `.claude/rules/` when you read a file its `paths:` c
 ## Build box or PC
 Sessions run on the user's Windows PC or on the build box, a Linux container at home. **You're on the box when the folder is under `/work/` and `EDGE` is set** (use the variable, the path has moved before). Commands work the same on both, but:
 
-- **Folders (box):** a clone per release branch, `/work/wk-<version>` (`/work/buildbox/rc.sh list`, `add`, `remove`). Another session may be pushing to the same branch: pull before you commit.
+- **Folders (box):** a clone per release branch, `/work/wk-<version>` (the buildbox repo's `rc.sh list`, `add`, `remove`). Another session may be pushing to the same branch: pull before you commit.
 - **Browser:** `"$EDGE"` is a Chromium headless shell on the box, Edge (`msedge`) on the PC. **Don't conclude there's no browser**, and don't drive a dev page in happy-dom instead: it runs the page's scripts out of order. To click through a dev page, drive `"$EDGE"` over DevTools (`--remote-debugging-port`, as `scripts/render-clips.mjs` does).
 - **Renders** are committed from both. The two draw text differently, so render and commit only the images you meant to change, and compare byte for byte only against one made on the same machine (`git log -1 --format=%ae -- <file>`: `noreply@anthropic.com` is the box). On the box a full set takes ~10 min: run it in the background.
 - **Homey:** both are on the home network: `npx homey app install`, diagnostics and test dashboards work. `npx homey login` prints a link; the user opens it and pastes back the code after `code=`. Homey's cloud relay turns app uploads down.
@@ -58,7 +58,8 @@ Rulesets nobody can bypass: `main` needs CI's `test` green on the commit, no for
 - `npm test`: vitest, in Europe/Copenhagen; one file with `npx vitest run test/<file>`. Under load on the box a test can fail by timing (hence the 60 s `testTimeout`): run that file again alone before looking for a bug. Service tests mock `homey-api` with `test/helpers/fakeHomey.ts`; widget tests run the unchanged `public/widget.js` in happy-dom (`test/helpers/loadWidget.ts`). `npm run coverage` is no gate.
 - `npm run audit`: fails on an advisory not accepted with a reason in `.github/audit-accepted.json` (dismiss it in Dependabot too). A separate CI job.
 - **On the Homey:** `npx homey app install`, then `npm run diagnostics` (read it yourself, don't ask the user to paste it). `npm run test-dashboards`: its taps act for real.
-- **Release:** `npm run publish-app` checks first (clean tree, pushed, one version in the three manifests, CI green) and uploads a draft build. It asks nothing, so never pipe answers in; don't use the bare `homey app publish`. A new x.y.0 needs its line in `lib/release-notes.json`.
+- **While building for a version** (branch `v<x.y.z>`): each feature's pull request adds its lines to `CHANGELOG.md`, its docs page and its notes. The Timeline line in `lib/release-notes.json` posts once, on the first start under a new x.y.0, so finish it before installing one.
+- **Release:** one version in `package.json`, `package-lock.json`, `.homeycompose/app.json` and `app.json`; the store's text for it in `.homeychangelog.json` (13 languages); README, website, poster and `docs/community-post-<version>.md`. Then push, wait for CI, and `npm run publish-app`: it checks that and uploads a **draft** build. It asks nothing, so never pipe answers in; don't use the bare `homey app publish`.
 - **Generated files**, each checked by a test, so run its script after a change: `npm run web-socket`, `qr-code`, `flow-icons` (from the kit's `ICONS` and `scripts/lucide-icons.json`), `value-glyphs` (the kit's glyphs or `glyphFor()`), `chart-settings` (the chart widgets' and Sparklines' manifests, from `scripts/chart-settings.json`).
 - **Renders:** `npm run previews`, `screenshots`, `variants`, `clips` and `showcase`, with `-- <id>` for one; `web-showcase -- <view>`, `whats-next -- <version>`; `app-images`, `forum-images`, `whats-new`. Made-up data on a fixed clock.
 - **Dev previews:** serve the repo root (`python3 -m http.server 8765`; `python` on the PC) and open `dev/<id>-preview.html` (Electricity Overview: `dev/preview.html`; web dashboards and the builder: `dev/web-preview.html`), with a simulated Homey; `?lang=de` for a language, `?open=<id>` opens a dot's or tile's panel. Real data goes in `temp/` and is read with `?snap=/temp/<file>.json`. Screenshots: `"$EDGE" --headless=new --screenshot=… --user-data-dir=<fresh dir>`; a fresh profile avoids stale CSS.
@@ -73,7 +74,7 @@ Rulesets nobody can bypass: `main` needs CI's `test` green on the commit, no for
 ## Traps that hit any change
 - **Never use the global `fetch`, `Headers`, `WebSocket` or `node:http` in `lib/`:** `httpFetch()`, and `fetchAddress()` for an address someone typed.
 - **Secrets never go in app settings**, logs, errors or Diagnostics: `/userdata/secrets.json` through `lib/secrets.ts`. `videos.getVideoUrl` holds the camera's password.
-- **Memory:** Homey restarts the app at an RSS of ~160 MB, and it rests at ~116. Keep `Intl` formatters, don't keep large reads, don't pass pictures through the app (`diagnostics.md`).
+- **Memory:** Homey restarts the app at an RSS of ~160 MB, and it rests at ~116. Keep `Intl` formatters, don't keep large reads, don't pass camera pictures through the app (`diagnostics.md`).
 - **Insights:** every read through `limitInsights()`; a boolean's log is only its last 50 changes; the log id is the full one, and `measure_power` is logged as `energy_power` (`homey-api.md`).
 - A route that changes a device or uses the stored key is declared in `lib/widgetRoutes.ts` (`web-access.md`).
 - `Homey.hapticFeedback()` throws without a recent touch: the kit's `wireHaptic()`.
@@ -86,6 +87,7 @@ One flat list, no headings: settings are grouped by their titles, the first of a
 ## A new widget
 - Its note `.claude/rules/widgets/<id>.md` with `paths:` like its neighbours', and its name in the list above.
 - A group in Add widget (`WIDGET_GROUPS`, `settings/dashboard-settings.js`), its empty entry in `.homeycompose/app.json` (alphabetical by English name, as the README's list), `web.about.<id>` in 13 languages, test dashboards (`scripts/test-dashboards.mjs`).
+- In the code: `app.ts`, `WEB_APIS` (`api.ts`), `lib/widgetAutocompletes.ts`, the kit's `WIDGET_MOUNTS`, `EMBED_TYPES`/`EMBED_APIS` and `STACK_TYPES` where it can be hosted, `WidgetName` in `test/helpers/loadWidget.ts`, and `dev/<id>-preview.html`. Look at how the newest widget was added (`git log --stat -- widgets/<id>`); tests catch most of what's missing.
 - Its page `docs/widgets/<id>.md` (`[← All widgets](../../README.md#widgets)` at the top and bottom; what it does, Flow cards, Settings), an entry in the README's overview with an `<a name>` for its heading anchor, its frame id in `scripts/render-previews.mjs`, and its Looks (`npm run variants`).
 - **A widget's old anchors in the README stay** (`#sensor-dots` …): posts link to them. App-wide sections stay in the README, linked as `../../README.md#…`.
 

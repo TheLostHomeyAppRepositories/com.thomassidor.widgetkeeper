@@ -15,7 +15,7 @@ Our widgets, and other apps', in any browser: on the home network, or away throu
 | Working on | Read |
 |---|---|
 | `dashboard-views` (sign-in screens, bars, `askCode()`); keys, sign-in codes, password, Remote access, a dashboard's code, `/web/call`'s permissions | `web-access.md` |
-| `dashboard-editing`, `-settings`, `-pickers`, `-layout`, `-front`, `-icons`, `-nav`; backup, saving, undo | `web-editor.md` |
+| `dashboard-editing`, `-settings`, `-pickers`, `-layout`, `-front`, `-icons`, `-nav`; the Settings dialog (`pageSettings()`, in `dashboard-front.js`), backup, saving, undo | `web-editor.md` |
 | `dashboard-screen`, `-realtime`, `-popups`, `-pages`; kiosk, dim, rotate, sleep, updates, how a dashboard comes up | `web-wall.md` |
 | `dashboard-sync` | `web-sync.md` |
 | `dashboard-builder`, `-readymades` | `widgets/custom-builder.md` |
