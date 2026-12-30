@@ -24,11 +24,14 @@ paths:
 - **By touch** a library entry is dragged by its icon only, so a swipe scrolls the list. A drag ends on `lostpointercapture` too, and one the browser breaks off is put back (`breakOff()`).
 - Every edit goes through `ed()`, the canvas being edited, so contexts work; design-wide tools (Replace device, export, import, `everyPart`) cover every canvas.
 
+- **Sizes:** in `KINDS` and `TILES` they're guide cells (times `STEP`, 3), in `WIDGETS` real grid cells. Always send `grid: 12` with a new design, or it's read as an old one and scaled by 3.
+
 ## Changing and saving
 - `change()` draws at once, adds an Undo step (50, in memory) and saves 500 ms later (`PUT /web/designs`, queued on `wd.saving`); values are read again after 400 ms (`POST /web/designs/preview`, the draft without saving). A run of nudges is one step. Span, column width, colour style and theme are views, not steps.
 - A save sends `base` and `by`; one changed elsewhere shows a message with *Load the newer one* or *Save as a copy*. A waiting change is sent on `pagehide`. The builder isn't told of another browser's changes: it reads when the home or a design opens.
 - `roomFor()` refuses more than `MAX_PARTS`, also on import: the app would drop the rest silently.
 - **Try a value** (`tryRows()`, `tryState()`) and `b.hiddenIds` are in memory, never sent.
+- **A new Style setting goes in `LOOK_KEYS`**, or Copy look leaves it out.
 - Icons through the page's `pickIcon()`, pictures too; values through `chooseValue()`; other sources through `sourcePicker()`.
 
 ## The inspector's shape (from the user's UX reviews; keep to it)
@@ -47,6 +50,8 @@ paths:
 
 ## Export and import
 `exportCode()`: `{widgetkeeper: 'design', version: 1, …}` with linked ready-mades and linked canvases as copies, and the ready-mades Repeaters repeat bundled. No preview device, no Flow inputs, no Trust (`untrusted()`, on both ways).
+
+**A new design-wide field** goes in `readDesign()`, `exportCode()`, `importDesign()` and, if only for contexts, `makeStandard()`: each lists them by hand. A context's own fields export whole.
 
 ## Testing
 `test/web-builder-page.test.ts` drives the page with its requests answered by `api.ts`; the frame doesn't load in happy-dom and the overlay needs a layout, so click canvas work through in Chromium over DevTools on `dev/web-preview.html#/builder` (contexts: `#/builder/d-contexts`), light, dark and 390 px.

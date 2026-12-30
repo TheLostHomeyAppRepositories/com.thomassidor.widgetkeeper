@@ -2,6 +2,7 @@
 paths:
   - "lib/dashboardSync.ts"
   - "lib/WebSyncService.ts"
+  - "settings/dashboard-sync.js"
   - "test/dashboard-sync.test.ts"
   - "test/web-sync*.test.ts"
 ---
@@ -102,7 +103,7 @@ ways, on demand or every night at a time set in the web dashboards' Settings; a 
   Homey*; on the front page, the list (`takeIn()`). An answer a save has overtaken is read again, and while the editor
   holds a failed save or has a widget's settings open it waits, 3 s at a time (1.6.1's review: such an edit was drawn
   over, and one saved from the copy before the sync undid the phone's change; the app merges that one now, *Saved from
-  an older copy* in `web-dashboards.md`). A drag or resize under way ends without its change: its drop would
+  an older copy* in `web-editor.md`). A drag or resize under way ends without its change: its drop would
   save the dashboard from before the sync (`test/web-sync-page.test.ts`).
 - The front page's Settings dialog: a *Sync with Homey dashboards* card between the backup and This browser: Sync every
   night (switch), Time (`<input type="time">`, hidden while off), Sync all now (with the count; disabled with none).

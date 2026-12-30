@@ -45,12 +45,12 @@ Reasons, dates and what was tried: `.claude/history/web-dashboards.md`.
 - `arrangeCards()` (the Widget Builder's home too): **a finger or pen drags a card by its grip only**, or a swipe would reorder instead of scroll; arrow keys move a focused card. Its `pointerdown` skips buttons and links, or the grid's capture takes their click.
 - Folding a section is per browser (`widgetkeeper.web.frontFolded`).
 - Icon-only `confirmButton()`s draw *Tap again* beside them, as touch has no tooltip.
-- **Settings** (`pageSettings()`): tabs under *All browsers* (Header, Sync, Backup: on the Homey), *This browser* (Screen, Kiosk, Sign-in) and *App settings*. Say which a new one is.
+- **Settings** (`pageSettings()`): tabs under *All browsers* (Header, Sync, Backup: on the Homey), *This browser* (Screen, Kiosk, Sign-in) and *App settings*. Say which a new one is. Dark or light stays here, not beside the editor's Theme (the user: the same control twice).
 
 ## Side pane (`dashboard-nav.js`)
 - `.wd-nav` is `root`'s sibling, so redrawing the page never moves a frame. Floating, or kept open from 1000 px (`PIN_MIN_WIDTH`); in an editor a kept-open one stays, dimmed and `inert`, so the dashboard keeps its width. Gone in kiosk mode, unless `nav=1`.
 - Its order, hidden rows and folding are **per browser** (`widgetkeeper.web.nav`; the user's choice). Hidden is stored, not shown, so a new dashboard appears by itself. Rotate follows its order.
-- A row is just the name (and icon); a picture of the columns was tried and dropped. The home button beside the pane's button goes to the front page.
+- A row is just the name (and icon); a picture of the columns was tried and dropped. The user also turned down making the pane the whole navigation (the front page keeps its pen and edit mode), and icon-only Customize and Keep open: they're rows with text in the foot. The home button beside the pane's button goes to the front page.
 
 ## Icons and the header (`dashboard-icons.js`)
 - An icon is an id of the icon settings', or an uploaded picture as a data URL (`isIconPicture()`, `lib/iconPicture.ts`: PNG, JPEG or WebP, at most 16,000 characters; **never SVG**, which could hold a script: an uploaded one is drawn to pixels by `pictureIcon()`). The Widget Builder's icons use the same.

@@ -24,13 +24,13 @@ Reasons and dates: `.claude/history/claude-md.md` (*Architecture*, *Diagnostics*
 ## The settings page
 - `settings/app-settings.js` holds the cards, markup and logic (`WidgetkeeperAppSettings.cards(Homey, {skin, web, away})`, styled by `app-settings.css` under `.wk-as`). `index.html` only folds each into a `<details>`; the web dashboards' Settings dialog shows the same cards as tabs. **A new card or control goes there, in both skins' terms** (`skin.button(kind)`, `skin.checkbox()`), never as markup in `index.html`.
 - A new route it calls goes in `APP_SETTINGS_ROUTES` (`lib/webAppSettings.ts`; `test/widget-routes.test.ts`), a new app setting it reads with `Homey.get` in `APP_SETTING_FLAGS`.
-- Nine cards, each with a line of where it stands (`setLine()`): API key, Names, Keypad codes, Web dashboards, Time format, Temperature, Appearance, Updates, Diagnostics. Selects and checkboxes save on change.
+- Ten cards, each with a line of where it stands (`setLine()`): API key, Names, Keypad codes, Web dashboards, Adaptive Shortcuts, Time format, Temperature, Appearance, Updates, Diagnostics. Selects and checkboxes save on change.
 - Homey's settings stylesheet is light only, frames no fieldset, has no `homey-form-help`, and greys a button only with `disabled="disabled"`, so the page styles its cards, help and disabled buttons itself.
 - On my.homey.app the page runs in a sandboxed frame: no downloads, no `localStorage`. That's why the backup is on the web dashboards.
 - **In the web dashboards** (`settings/dashboard-app.js`): its Homey is a shim whose `api` and `set` go through `POST /web/app-settings`: only a page key with full access (`homey`), then only those routes and flags. `webDashboardsEnabled` is never writable there, and `webRemoteAccess` not with `away=1`, so nobody locks the page out. A public route for flags would let a screen's Devices key turn on Remote access.
 
 ## Names (`lib/deviceNames.ts`)
-- The app setting `deviceNames` `{mode: full|before|after|lastWord|room, separator, apply}`. `shortName()`: before the first separator, after the last, the last word, or without the device's room; the whole name when the part would be empty. `apply`: `devices`, `rooms`, `flows` (missing: devices only).
+- The app setting `deviceNames` `{mode: full|before|after|lastWord|room, separator, apply}`. `shortName()`: before the first separator, after the last, the last word, or without the device's room; the whole name when the part would be empty. `apply`: `devices`, `rooms`, `flows` (missing: devices only); Variables and Moods were offered and turned down by the user.
 - **Applied where an answer to a widget is built**: `deviceNamer()`, `shownName()`, `roomNamer()`, `shownFlowName()`. `test/device-names.test.ts` fails for a service that doesn't, unless listed with the reason.
 - Left full: autocompletes and the web editor's pickers (two `Lamp | …` must stay apart), Flow tokens, Diagnostics. A typed tile name or a widget's title still wins.
 - A change sends `devicenames:state`, on which the widgets read again (`onDeviceNames()`; `test/widget-mount.test.ts` checks which). Routes `GET`/`PUT /device-names`.

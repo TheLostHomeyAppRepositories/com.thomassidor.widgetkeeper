@@ -24,7 +24,7 @@ Homey's guide: https://apps.developer.homey.app/the-basics/widgets/styling. Home
 - Not switched, as it could change the look: `--homey-text-color-danger` for errors (we use `--homey-color-red`), `--homey-icon-color-*`, `--homey-border-radius-small` for the heatmap cells, the `.homey-text-*` classes.
 - **A tile's dark fill is `var(--wk-surface, #hex)`** and its class goes in kit.css's tile lists (outline and shadow; `test/widget-surface.test.ts`): a web dashboard's *Widget background* sets it.
 - **Old browsers** show the web dashboards (iPads with Safari 15): container units (`cqw`, `cqh`) need an `@supports not (width: 1cqw)` fallback, `color-mix()` (from 16.2) an `@supports not` one. `inherit` inside a `font:` shorthand makes the whole rule invalid.
-- `kit.css` ends with one rule that cuts animations for reduced motion, for every widget and the web page.
+- `kit.css` ends with one rule that cuts animations for reduced motion, for every widget and the web page. A busy spinner needs a rule of its own there to keep turning (Flow Buttons', the Keypad's).
 - Android zooms all text once more on top of tokens that already hold the system font scale, so `undoTextZoom()` divides the font tokens by the measured zoom. Fixed px sizes keep the zoom once.
 - **Check a styling change:** `npm run screenshots` before and after, on the same machine. Every image you didn't mean to change is byte-identical.
 

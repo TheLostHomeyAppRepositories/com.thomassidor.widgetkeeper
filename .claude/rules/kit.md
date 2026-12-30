@@ -9,7 +9,7 @@ paths:
 ---
 # Widget front ends and the kit
 
-Plain JS served as it is, no build step. Reasons and dates: `.claude/history/claude-md.md`, *Architecture*.
+Plain JS served as it is, no build step. In a test, load a script with `runFile()` (`test/helpers/loadWidget.ts`), or coverage misses it. Reasons and dates: `.claude/history/claude-md.md`, *Architecture*.
 
 ## The three files of a widget (`widgets/<id>/public/`)
 - `widget.js`: `create<X>Widget(root, opts)`, the UI. An IIFE each, so several share one page (the Smart Stack).
@@ -41,7 +41,7 @@ The widget notes only say where they differ.
 - A `devices` setting (`singular: false`). `GET /state?deviceIds=a,b`: one entry per id in order, `{id, missing: true}` for one that's gone, through `DeviceTracker`, so renames and changed capabilities show on the next `/state`.
 - Realtime `<id>:state {deviceId, capabilityId, value}`. Tracking is dropped 10 min after the last `/state`; the widget reads again every 5 min.
 - A failed refresh keeps the tiles with a transient message; only a failed first load shows a lasting error. Optimistic values last 10 s.
-- The mount's side is `wireDeviceState(Homey, link, widget, {event, tileNames, query, need, watches, setState, onState})`. `devicesOptional` (Combined Value): none picked is every device with the value.
+- The mount's side is `wireDeviceState(Homey, link, widget, {event, tileNames, query, need, watches, setState, onState})`. `devicesOptional` (Combined Value, Adaptive Shortcuts): none picked is every device that fits.
 - `{id, missing: true}` is a device that's gone **or a read that failed** (a busy Homey gives it on a first read), so nothing says *deleted*.
 
 ## Reading again

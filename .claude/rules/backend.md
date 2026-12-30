@@ -9,7 +9,7 @@ paths:
 ---
 # The app's back end: shared helpers
 
-`app.ts` owns the services (`lib/*Service.ts`). `onUninit()` stops those with a pending write first (Timers, Days Since, Popups, Heatmap, Electricity's price history), then the rest, each group at once; a stop that throws is logged and stops nothing else. The app API is `HomeyAPI.createAppAPI` (permission `homey:manager:api`), one shared instance in `lib/appApi.ts`. Tests of these: `test/shared-service.test.ts`; `homey-api` is mocked with `test/helpers/fakeHomey.ts` (`memoryStorage()`, `realtimeDevice()`).
+`app.ts` owns the services (`lib/*Service.ts`). `onUninit()` stops those with a pending write first (the first `stopAll()`: a new service that writes late goes there), then the rest, each group at once; a stop that throws is logged and stops nothing else. The app API is `HomeyAPI.createAppAPI` (permission `homey:manager:api`), one shared instance in `lib/appApi.ts`. Tests of these: `test/shared-service.test.ts`; `homey-api` is mocked with `test/helpers/fakeHomey.ts` (`memoryStorage()`, `realtimeDevice()`).
 
 **Look here before writing a helper.** A test often fails for a new service that skips one of these; it says what to do.
 

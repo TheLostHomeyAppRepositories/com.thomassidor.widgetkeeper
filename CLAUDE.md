@@ -2,13 +2,13 @@
 
 Homey Pro app (`com.thomassidor.widgetkeeper`) of custom dashboard widgets, and web dashboards that show them in any browser.
 
-- **This repo is public, these notes, commit messages and pull requests too.** Leave out the user's home (addresses, host names, device ids, dashboard and device names), private repos and paths, and what forum users told about their own homes or families. A credit by forum name in the changelog is fine. Never put real device names or readings in a render.
+- **This repo is public, these notes, commit messages and pull requests too.** Leave out the user's home (addresses, host names, device ids, dashboard and device names), private repos and paths, and what forum users told about their own homes or families. A credit by forum name in the changelog is fine. Never put real device names, readings or camera pictures in a render, a dev page or the repo.
 - **Never rename a widget id**, or a Flow card's id, args or tokens: it breaks dashboards and Flows people have.
 - **The user releases a build themselves**, to Test or live, on the developer site. Never release one, though the Apps API could.
 - `temp/` is gitignored (mock-ups, the electricity design spec).
 
 ## Where the rest is
-Claude Code loads a file in `.claude/rules/` when you read a file its `paths:` cover with the Read tool (not with `cat` or `grep`). **Before planning or changing something, read its note in full**, even if it hasn't loaded, and the note of any widget whose parts it borrows (`Quick Actions' tile` means that widget's note).
+Claude Code loads a file in `.claude/rules/` when you read a file its `paths:` cover with the Read tool (not with `cat` or `grep`). **Before planning or changing something, read its note in full**, even if it hasn't loaded, and the note of any widget whose parts it borrows (`Quick Actions' tile` means that widget's note). Where a comment in the code names a section of this file that isn't here, search `.claude/rules/` for it.
 
 | Read before | `.claude/rules/…` |
 |---|---|
@@ -42,10 +42,10 @@ Claude Code loads a file in `.claude/rules/` when you read a file its `paths:` c
 Sessions run on the user's Windows PC or on the build box, a Linux container at home. **You're on the box when the folder is under `/work/` and `EDGE` is set** (use the variable, the path has moved before). Commands work the same on both, but:
 
 - **Folders (box):** a clone per release branch, `/work/wk-<version>` (`/work/buildbox/rc.sh list`, `add`, `remove`). Another session may be pushing to the same branch: pull before you commit.
-- **Browser:** `"$EDGE"` is a Chromium headless shell on the box, Edge (`msedge`) on the PC. **Don't conclude there's no browser**, and don't drive a dev page in happy-dom instead: it runs the page's scripts out of order.
+- **Browser:** `"$EDGE"` is a Chromium headless shell on the box, Edge (`msedge`) on the PC. **Don't conclude there's no browser**, and don't drive a dev page in happy-dom instead: it runs the page's scripts out of order. To click through a dev page, drive `"$EDGE"` over DevTools (`--remote-debugging-port`, as `scripts/render-clips.mjs` does).
 - **Renders** are committed from both. The two draw text differently, so render and commit only the images you meant to change, and compare byte for byte only against one made on the same machine (`git log -1 --format=%ae -- <file>`: `noreply@anthropic.com` is the box). On the box a full set takes ~10 min: run it in the background.
 - **Homey:** both are on the home network: `npx homey app install`, diagnostics and test dashboards work. `npx homey login` prints a link; the user opens it and pastes back the code after `code=`. Homey's cloud relay turns app uploads down.
-- `npx homey app run` needs Docker, which the box doesn't have and the PC usually isn't running: install, then `npm run diagnostics`.
+- `npx homey app run` needs Docker, which the box doesn't have, and failed with `Payload Too Large` where there was one (our manifest's size): install, then `npm run diagnostics`.
 - `pkill -f "http.server 8765"` kills its own shell too: write `"[h]ttp.server 8765"`, or kill the PID.
 - GitHub: `gh` on the box is logged in as the user; commits there are authored as Claude.
 
@@ -54,18 +54,18 @@ Rulesets nobody can bypass: `main` needs CI's `test` green on the commit, no for
 
 ## Commands
 - **Homey CLI:** the project's own v4, `npx homey …` (the global `homey` is an old one). `npx homey app validate --level debug` compiles and validates.
-- **Before a pull request:** `npm run lint` (Biome, no formatter), `npm run typecheck` (the app, every `widgets/*/public/*.js`, the web page and the tests; an unused local fails), `npm test`, validate. CI runs the same.
-- `npm test`: vitest, in Europe/Copenhagen; one file with `npx vitest run test/<file>`. Service tests mock `homey-api` with `test/helpers/fakeHomey.ts`; widget tests run the unchanged `public/widget.js` in happy-dom (`test/helpers/loadWidget.ts`). `npm run coverage` is no gate.
+- **Before a pull request:** `npm run lint` (Biome, no formatter; not `typescript-eslint`, which doesn't take TypeScript 7; `noFloatingPromises` leaves the front ends out on purpose), `npm run typecheck` (the app, every `widgets/*/public/*.js`, the web page and the tests; an unused local fails), `npm test`, validate. CI runs the same.
+- `npm test`: vitest, in Europe/Copenhagen; one file with `npx vitest run test/<file>`. Under load on the box a test can fail by timing (hence the 60 s `testTimeout`): run that file again alone before looking for a bug. Service tests mock `homey-api` with `test/helpers/fakeHomey.ts`; widget tests run the unchanged `public/widget.js` in happy-dom (`test/helpers/loadWidget.ts`). `npm run coverage` is no gate.
 - `npm run audit`: fails on an advisory not accepted with a reason in `.github/audit-accepted.json` (dismiss it in Dependabot too). A separate CI job.
 - **On the Homey:** `npx homey app install`, then `npm run diagnostics` (read it yourself, don't ask the user to paste it). `npm run test-dashboards`: its taps act for real.
 - **Release:** `npm run publish-app` checks first (clean tree, pushed, one version in the three manifests, CI green) and uploads a draft build. It asks nothing, so never pipe answers in; don't use the bare `homey app publish`. A new x.y.0 needs its line in `lib/release-notes.json`.
-- **Generated files**, each checked by a test, so run its script after a change: `npm run web-socket`, `qr-code`, `flow-icons` (from the kit's `ICONS` and `scripts/lucide-icons.json`), `value-glyphs` (the kit's glyphs or `glyphFor()`).
-- **Renders:** `npm run previews`, `screenshots`, `variants`, `clips`, `app-images`, `showcase`, `web-showcase`, `forum-images`, `whats-new`, `whats-next`, each with `-- <id>` for one. Made-up data on a fixed clock.
+- **Generated files**, each checked by a test, so run its script after a change: `npm run web-socket`, `qr-code`, `flow-icons` (from the kit's `ICONS` and `scripts/lucide-icons.json`), `value-glyphs` (the kit's glyphs or `glyphFor()`), `chart-settings` (the chart widgets' and Sparklines' manifests, from `scripts/chart-settings.json`).
+- **Renders:** `npm run previews`, `screenshots`, `variants`, `clips` and `showcase`, with `-- <id>` for one; `web-showcase -- <view>`, `whats-next -- <version>`; `app-images`, `forum-images`, `whats-new`. Made-up data on a fixed clock.
 - **Dev previews:** serve the repo root (`python3 -m http.server 8765`; `python` on the PC) and open `dev/<id>-preview.html` (Electricity Overview: `dev/preview.html`; web dashboards and the builder: `dev/web-preview.html`), with a simulated Homey; `?lang=de` for a language, `?open=<id>` opens a dot's or tile's panel. Real data goes in `temp/` and is read with `?snap=/temp/<file>.json`. Screenshots: `"$EDGE" --headless=new --screenshot=… --user-data-dir=<fresh dir>`; a fresh profile avoids stale CSS.
 - **The website** (`website/`, its README): built from the README's overview, `WIDGET_GROUPS` and `docs/`. `npm run website` to look, `npm run deploy:website` from the release branch, and again from `main` after the release.
 
 ## How the app is built
-- TypeScript, ESM, compiled by `tsc` to `.homeybuild/`; relative imports need `.js`. `app.ts` owns the services (`lib/*Service.ts`). `platforms: ["local"]`, firmware 13.x.
+- TypeScript, ESM, compiled by `tsc` to `.homeybuild/`; relative imports need `.js`. `app.ts` owns the services (`lib/*Service.ts`). `platforms: ["local"]`, Homey `>=12.6.0`.
 - Widget front ends (`widgets/<id>/public/`) are plain JS without a build step: `widget.js` (the UI), `mount.js` (the wiring to Homey), `index.html`. Shared helpers are the kit's (`widgets/spacer/public/kit.js`), shared back-end ones in `lib/`. **Look in `kit.md` and `backend.md` before writing a helper**; tests fail for a copy.
 - The web dashboards page (`settings/dashboard.*`) runs each widget unchanged in an iframe and answers it as Homey's dashboard does.
 - An answer to a widget goes through the app's names, temperature unit and offline flag (`backend.md`). Tests fail for a service that skips one and say what to do.

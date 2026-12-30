@@ -30,7 +30,7 @@ Tablets, kiosk browsers and TVs. Reasons, dates and measurements: `.claude/histo
 - **Full screen** (`wd-full`) keeps the side pane's button, the live note and the exit button.
 
 ## Screen on and dimming
-- **Keep screen on** (`keepAwake`): the Wake Lock on https and localhost, else a silent looping video, as the home address isn't a secure context. It starts on a tap where `play()` is refused.
+- **Keep screen on** (`keepAwake`): the Wake Lock on https and localhost, else a silent looping video, as the home address isn't a secure context. Homey's local HTTPS name (`<ip-with-dashes>.homey.homeylocal.com`) was tried and dropped: it doesn't resolve. It starts on a tap where `play()` is refused.
 - **Dim** (0–80 %, never black, so the pen stays findable): one black `div.wd-dim` over everything but dialogs, no `filter`.
 - **Who decides the level:** the Flow card `web_dim` (`lib/WebDim.ts`), until the set times next start or end or a slider is moved; then the set times (`dimSchedule`) while they hold; else the slider.
 
@@ -45,9 +45,9 @@ Tablets, kiosk browsers and TVs. Reasons, dates and measurements: `.claude/histo
 - **The swipe** follows the finger, transforms only. Traps: positions by `screenX`, as the frame moves along; `touch-action: pan-y pinch-zoom` on html, or the browser takes the touch; cut with `overflow-x: clip` on `.wd`, as `hidden` on html put the scroll back to the top. It starts on nothing that takes a sideways drag (`takesSwipes()`).
 
 ## A dashboard changed elsewhere, and app updates
-- `watchWebDashboards()` sends `webdashboards:state` 300 ms after any write of `webDashboards` or `webFront`; the page reads `/web/setup` and acts only on a difference (`takeDashboards()`), so only changed widgets reload. It waits while this browser edits or has a dialog open.
+- `watchWebDashboards()` sends `webdashboards:state` 300 ms after any write of `webDashboards` or `webFront`; the page reads `/web/setup` and acts only on a difference (`takeDashboards()`), so only changed widgets reload. It waits while this browser edits, is in the Widget Builder, customizes the pane, or has a dialog open over the front page (not over a dashboard; `busyToUpdate()`).
 - `checkVersion()` (every 5 min and on every new socket) reloads the page for another app version, not while editing or under a dialog, and **not in the browser's full screen**, which a page can't re-enter without a tap; there only the frames are reloaded. A dev install keeps the version: reload the screens by hand.
-- The failed, *turned off* and code screens call `start()` again by themselves (5 and 15 s, then every 45 s), never over something typed.
+- The failed, *turned off* and code screens call `start()` again by themselves (every 45 s, on `online` and `visibilitychange`; the failed one also after 5 and 15 s), never over something typed.
 
 ## Waking from sleep
 - A slept page's timers stand still and its socket can be dead without a word. The outage counts from the last packet heard (`heardAt`); `checkAwake()` (every 5 s, `visibilitychange`, a pointer, a request that acts) finds a gap between its own ticks and connects again at once. **A tap counts as awake even while `document.hidden` is still true.**

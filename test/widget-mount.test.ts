@@ -38,7 +38,7 @@ describe('widget mount.js', () => {
     expect(root.childElementCount).toBeGreaterThan(0);
   });
 
-  // The ones CLAUDE.md lists under *Reading again* as without it (Smart Stack's and web dashboards' visits aside).
+  // The ones `.claude/rules/kit.md` lists under *Reading again* as without it (Smart Stack's and web dashboards' visits aside).
   const NO_RETRY = ['spacer', 'webpage', 'clock', 'dayssince', 'popups', 'textline'];
   it.each(WIDGETS.filter(id => !NO_RETRY.includes(id)))('%s: tries a failed first read again soon', async (id) => {
     const win = loadWidget(id);

@@ -14,7 +14,7 @@ Our widgets, and other apps', in any browser: on the home network, or away throu
 
 | Working on | Read |
 |---|---|
-| Keys, sign-in codes, password, Remote access, a dashboard's code, `/web/call`'s permissions | `web-access.md` |
+| `dashboard-views` (sign-in screens, bars, `askCode()`); keys, sign-in codes, password, Remote access, a dashboard's code, `/web/call`'s permissions | `web-access.md` |
 | `dashboard-editing`, `-settings`, `-pickers`, `-layout`, `-front`, `-icons`, `-nav`; backup, saving, undo | `web-editor.md` |
 | `dashboard-screen`, `-realtime`, `-popups`, `-pages`; kiosk, dim, rotate, sleep, updates, how a dashboard comes up | `web-wall.md` |
 | `dashboard-sync` | `web-sync.md` |
@@ -44,13 +44,14 @@ Reasons, dates and what was tried: `.claude/history/web-dashboards.md`.
 - **Moving an iframe, or giving it `display: none`, reloads it or loses its size.** So a frame stays in place while its signature (settings, devices, title, dark mode) is the same, a drag fades the widget where it is, and pages keep grids of their own.
 - **Never set the `src` of a frame already loaded:** it adds a history step, and Back or Done then only moves that frame. Use `contentWindow.location.replace()`.
 - A new document in a frame drops the old one's listeners and pending answers (`frame.gen`).
-- A widget of ours that `popup()`s `#/d/<id>` opens that dashboard in place (`dashboardLink()`), not from the editor; any other address opens a window.
-- Realtime without homey-api: socket.io v2 to the Homey (`handshakeClient`, then `subscribe` to `homey:app:<appId>`). Any failure starts over (2 s, doubling to 60 s); `No live updates` shows while it's down.
+- A widget of ours that `popup()`s `#/d/<id>` opens that dashboard in place (`dashboardLink()`), not from the editor. Any other `http(s)` address opens a window; **never another scheme** (`webUrl()`): a sandboxed widget's `javascript:` address would run with the page's key.
+- Realtime without homey-api (its browser build's licence is proprietary, so it can't be committed here): socket.io v2 to the Homey (`handshakeClient`, then `subscribe` to `homey:app:<appId>`). Any failure starts over (2 s, doubling to 60 s); `No live updates` shows while it's down.
 
 ## Storage (`lib/WebDashboardService.ts`)
 - The app setting `webDashboards`: `[{id, name, theme, background, surface?, columns: [[{id, type, title, settings, deviceIds, trusted?, scaled?, span?, at?}]], section?, columnWidth?, pages?, icon?, code?}]`; the front page in `webFront` `{widgets, sections, brand}`.
 - `normalize()` keeps known types and only the manifest's setting ids, the default where one is missing or wrong. A new field on a dashboard or widget goes in there, or it's dropped. Limits: 1–6 columns a page, 10 pages, **120 widgets, 64 dashboards**, 20 sections (`/web/setup` sends them).
 - **`list()` is shared** for 30 s: the array is the caller's own, the dashboards in it aren't. Copy one before changing it.
+- **A widget id is unique only within its dashboard** (Duplicate keeps them), and ids may hold `-`: key on the whole instance `web-<dashboard>-<widget>`, never split it.
 - What a stored dashboard costs: nothing runs for one that isn't open; 25 of 15 widgets are ~134 KB in one setting.
 
 ## Looks of a dashboard
