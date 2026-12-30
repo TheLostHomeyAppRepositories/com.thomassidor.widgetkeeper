@@ -55,7 +55,7 @@ The app's App Store images (`assets/images/small.png`, `large.png` and `xlarge.p
 - **Widget front ends** (`widgets/*/public`) are plain JS with no build step, because Homey serves those files as-is: `widget.js` draws the widget, `mount.js` wires it to Homey (settings, API calls, live updates) and `index.html` loads them. Helpers they share are in the kit, `widgets/spacer/public/kit.js` and `kit.css` (Homey serves each widget's folder on its own, so it lives in the Spacer's).
 - **Styling** follows [Homey's widget styling guide](https://apps.developer.homey.app/the-basics/widgets/styling):
   - Use Homey's CSS variables (`--homey-text-color`, `--homey-font-size-*`, `--homey-su-*`, `--homey-line-light` …), each with a fallback value, so the widgets also render in the browser previews.
-  - Stay on Homey's type scale. CLAUDE.md lists the tokens and the few deliberate exceptions.
+  - Stay on Homey's type scale. [.claude/rules/styling.md](.claude/rules/styling.md) lists the tokens and the few deliberate exceptions.
 
 ### Previewing widgets in a browser
 Each widget but the Spacer has a page that renders it with mock data, outside Homey: `dev/<widget id>-preview.html` (the Electricity Overview's is `dev/preview.html`), usually in dark and light mode and at 300 px.

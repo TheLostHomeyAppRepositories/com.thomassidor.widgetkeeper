@@ -13,7 +13,7 @@ paths:
 - Header: today's value now (or the tapped hour's average today, `HH:00`) in the widget's colour, then the usual one for that hour, muted (`usualAt`). Chips: the value's and `Usual · 7 d`. A tap picks the hour under the pointer (kept as its number, a cursor line at its half past, the dot on today's line as drawn there, `yOnLine()`: smoothed or not, not at the hour's average, which left it off the line; 2026-11-11).
 - Live: `values:state` onto today's line; redrawn every minute; refetched every 5 min.
 - `dev/typicalday-preview.html` (`mock-typicalday.js`: the showcase house's power, never a real meter's), the preview frames `td-dark`/`td-light` (a green line over a soft band), the README screenshot `typicalday`. `npm run test-dashboards -- typicalday` (under Test charts). Not yet tried on the Homey or the phones.
-- A tapped hour is the kit's `clockTime()` (`14:00`, or `2:00 PM` in 12 hours: the app's Time format, CLAUDE.md, 1.3.0).
+- A tapped hour is the kit's `clockTime()` (`14:00`, or `2:00 PM` in 12 hours: the app's Time format, `.claude/rules/app-settings.md`, 1.3.0).
 - `smooth` is titled *Smooth chart lines* (Electricity's strings, in the catalog) since the settings review's second batch (2026-11-05).
 - Legend (`legend`, right before `title`; 1.3.0, hint `legend.values`): Chart · Basic's setting, above (default), below or hidden, through `C.legendPlace()` (Charts' note). A missing value says Unavailable in the note when hidden.
 - Chart height (`plotHeight`, right before `legend`; 1.3.0): Charts' note.
