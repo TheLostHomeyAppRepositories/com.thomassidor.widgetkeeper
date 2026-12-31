@@ -1,10 +1,23 @@
 # Widgetkeeper
 
-Extra dashboard widgets for Homey Pro, made to sit naturally next to Homey's own with the same look and feel. Use them on Homey's dashboards, or on [web dashboards](#web-dashboards) you build yourself and open in any browser: a wall tablet, an old iPad, a computer or a TV.
+Widgets for Homey Pro that sit naturally next to Homey's own, web dashboards that show them in any browser, and a builder for widgets of your own. One app, all three, free in the [Homey App Store](https://homey.app/a/com.thomassidor.widgetkeeper/).
 
-<img src="docs/showcase/home.webp" alt="Widgetkeeper widgets on a Homey dashboard on a tablet" width="100%">
+<table>
+<tr>
+<td width="38%"><a href="#widgets"><img src="docs/showcase/home.webp" alt="Widgetkeeper widgets on a Homey dashboard on a tablet" width="100%"></a></td>
+<td><b><a href="#widgets">Widgets for Homey's dashboards</a></b><br>Energy, climate, security, lights, charts and everyday control, in the Homey app with Homey's own look.</td>
+</tr>
+<tr>
+<td width="38%"><a href="#web-dashboards"><img src="docs/web/dashboard.webp" alt="A web dashboard with Widgetkeeper widgets in a browser window" width="100%"></a></td>
+<td><b><a href="#web-dashboards">Web dashboards in any browser</a></b><br>The same widgets on a wall tablet, an old iPad, a computer or a cast screen, kept on your Homey.</td>
+</tr>
+<tr>
+<td width="38%"><a href="#widget-builder"><img src="docs/web/contexts.webp" alt="The Widget Builder with a widget that shows the TV's controls while the TV is on and the garage door while it's open" width="100%"></a></td>
+<td><b><a href="#widget-builder">A Widget Builder for your own</a></b><br>Put values, charts, switches, sliders and buttons together, and place the widget on any dashboard.</td>
+</tr>
+</table>
 
-**Contents:** [Widgets](#widgets) · [Web dashboards](#web-dashboards) · [Dashboard examples](#dashboard-examples) · [Colour style](#colour-style) · [Names](#names) · [Time format](#time-format) · [Temperature](#temperature) · [Appearance](#appearance) · [Tile names](#tile-names) · [API key](#api-key) · [Installation](#installation) · [Troubleshooting](#troubleshooting) · [Related projects](#related-projects)
+**Contents:** [Widgets](#widgets) · [Web dashboards](#web-dashboards) · [Widget Builder](#widget-builder) · [Dashboard examples](#dashboard-examples) · [Colour style](#colour-style) · [Names](#names) · [Time format](#time-format) · [Temperature](#temperature) · [Appearance](#appearance) · [Tile names](#tile-names) · [API key](#api-key) · [Installation](#installation) · [Troubleshooting](#troubleshooting) · [Related projects](#related-projects)
 
 ## Widgets
 Every widget follows Homey's light and dark mode and is translated into all 13 of Homey's languages. Tap one for what it does and its settings.
@@ -270,7 +283,6 @@ The next 36 hours, hour by hour, or up to 9 days, from MET Norway (yr.no)<br cle
 <a href="docs/widgets/webpage.md"><b>Web Page</b></a><br>
 Any web page, scaled to fill the widget, with buttons to switch between addresses<br clear="left"></p>
 
-<a name="widget-builder"></a>
 <p><a href="docs/widgets/custom.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/custom-dark.png"><img src="docs/previews/custom-light.png" alt="" width="120" align="left"></picture></a>
 <a href="docs/widgets/custom.md"><b>Widget Builder</b></a><br>
 Your own widget from components (values, switches, sliders, gauges and more), built on the web dashboards for any dashboard, with Flows where you choose<br clear="left"></p>
@@ -369,6 +381,41 @@ In the side pane's **Web dashboard settings**, **Download backup** and **Restore
 - The home address is plain HTTP, so the key crosses your network unencrypted. On a network you don't fully trust, use the [away from home](#away-from-home) address. Give each screen its own key, so a lost one can be revoked alone.
 
 Turning web dashboards off keeps them on your Homey.
+
+## Widget Builder
+<img src="docs/forum/builder-examples.jpg" alt="Four widgets made with the Widget Builder: a front door, energy, a bedroom and a hallway" width="100%">
+
+When no ready widget shows quite what you want, make your own. You put it together from components in the browser, with live values as you build, and place it on a Homey dashboard or a [web dashboard](#web-dashboards). One design can be on several dashboards, and a change to it shows on all of them.
+
+### What you can make
+- **A tile for a room or a device:** values, charts, gauges, switches, sliders and buttons in one widget, sized and placed as you like. [Ready-made tiles](docs/widgets/custom.md#ready-made-tiles) give you a start.
+- **Colours that mean something:** [rules](docs/widgets/custom.md#rules-and-colours) turn a tile red while a door is open, swap an icon or hide what doesn't matter now.
+- **Buttons that do several things:** set devices and variables, start a Flow or open a dashboard, with [one tap](docs/widgets/custom.md#buttons-and-taps), a second tap to confirm, or a hold.
+- **Messages from your Flows:** a [Flow input](docs/widgets/custom.md#flow-inputs) is a text, number, yes/no, colour or icon that a Flow sets and the widget shows, such as *Parcel by the door*.
+- **Lists that keep themselves:** the lights that are on, the windows that are open or the batteries running low.
+- **Data from outside Homey:** a weather station, departures or your own server, from a [JSON feed](docs/widgets/custom.md#json-feeds).
+- **One design for many devices:** pick the device on each dashboard, or [repeat a tile](docs/widgets/custom.md#one-design-many-devices) for every device.
+
+### Your first widget
+<img src="docs/web/builder.webp" alt="The Widget Builder in a browser window: components on the left, a living room widget in the middle and the selected lamp's settings on the right" width="100%">
+
+You build in a browser, best on a computer, also when the widget is for a Homey dashboard.
+
+1. If you haven't used the web dashboards before, [turn them on](#getting-started) and sign in.
+2. Open **Widget Builder** from their side pane, tap **New widget** and pick **Standard widget**.
+3. Under **Ready-made**, tap **Value tile** and pick a device value, such as the living room's temperature.
+4. Under **Components**, tap **Switch** and pick a lamp. Drag the tiles where you want them, and drag an edge or corner to resize one.
+5. Put it on a dashboard. On a Homey dashboard, add the **Widget Builder** widget in the Homey app and pick your design in its settings. For a web dashboard, use **Add to dashboard** in the editor.
+
+Changes save as you make them. Buttons that start a Flow or set a variable need an [API key](#api-key).
+
+### Widgets that change with what's going on
+<img src="docs/web/contexts.webp" alt="A context aware widget in the Widget Builder: one context for the TV and one for the garage, each with its trigger and layout, and the widget as it shows now" width="100%">
+
+A [context aware widget](docs/widgets/custom.md#context-aware-widgets) shows what you need at the moment: the TV's controls while it's on, the garage door while it's open, and your usual tiles the rest of the time. Each context has a trigger and a layout of its own, or shows [another widget](docs/widgets/custom.md#show-a-widget-in-a-context), such as Media or the Clock.
+
+### The full guide
+[Widget Builder](docs/widgets/custom.md) has the rest: [recipes](docs/widgets/custom.md#recipes) to follow step by step, [the editor](docs/widgets/custom.md#the-editor), every [component](docs/widgets/custom.md#components), [your own icons](docs/widgets/custom.md#your-own-icons) and how to [share a design](docs/widgets/custom.md#share-a-design).
 
 ## Dashboard examples
 **Home**

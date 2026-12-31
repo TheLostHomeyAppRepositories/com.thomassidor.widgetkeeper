@@ -88,7 +88,7 @@ One flat list, no headings: settings are grouped by their titles, the first of a
 - Its note `.claude/rules/widgets/<id>.md` with `paths:` like its neighbours', and its name in the list above.
 - A group in Add widget (`WIDGET_GROUPS`, `settings/dashboard-settings.js`), its empty entry in `.homeycompose/app.json` (alphabetical by English name, as the README's list), `web.about.<id>` in 13 languages, test dashboards (`scripts/test-dashboards.mjs`).
 - In the code: `app.ts`, `WEB_APIS` (`api.ts`), `lib/widgetAutocompletes.ts`, the kit's `WIDGET_MOUNTS`, `EMBED_TYPES`/`EMBED_APIS` and `STACK_TYPES` where it can be hosted, `WidgetName` in `test/helpers/loadWidget.ts`, and `dev/<id>-preview.html`. Look at how the newest widget was added (`git log --stat -- widgets/<id>`); tests catch most of what's missing.
-- Its page `docs/widgets/<id>.md` (`[← All widgets](../../README.md#widgets)` at the top and bottom; what it does, Flow cards, Settings), an entry in the README's overview with an `<a name>` for its heading anchor, its frame id in `scripts/render-previews.mjs`, and its Looks (`npm run variants`).
+- Its page `docs/widgets/<id>.md` (`[← All widgets](../../README.md#widgets)` at the top and bottom; what it does, Flow cards, Settings), an entry in the README's overview with an `<a name>` for its heading anchor (not the Widget Builder's: `#widget-builder` is its own section), its frame id in `scripts/render-previews.mjs`, and its Looks (`npm run variants`).
 - **A widget's old anchors in the README stay** (`#sensor-dots` …): posts link to them. App-wide sections stay in the README, linked as `../../README.md#…`.
 
 ## Branding
